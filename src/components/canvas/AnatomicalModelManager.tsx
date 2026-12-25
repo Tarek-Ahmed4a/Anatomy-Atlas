@@ -1,5 +1,5 @@
 import { finishTissue } from '../../utils/studioTissues';
-import { femaleLayers, nativeFemale, includeFemalePart } from '../../utils/femaleReference';
+import { legLayer, femaleLayers, nativeFemale, includeFemalePart } from '../../utils/femaleReference';
 import React, {
   Component,
   Suspense,
@@ -2993,19 +2993,6 @@ export const AnatomicalModelManager: React.FC = () => {
   >({});
   const catalogRebuildTimerRef = useRef<number | null>(null);
   const [nihCatalogTick, setNihCatalogTick] = useState(0);
-  const [femaleSupplementWarm, setFemaleSupplementWarm] = useState(
-    () => biologicalSex === 'female'
-  );
-
-  // Lazy-mount the female organ overlay ONLY once the user actually switches to
-  // Female mode; once warm it stays mounted (hidden in Male mode) for instant re-entry
-  // without loading/anchoring 7 female GLBs on initial Male startup.
-  useEffect(() => {
-    if (biologicalSex === 'female') {
-      setFemaleSupplementWarm(true);
-    }
-  }, [biologicalSex]);
-
   useEffect(() => {
     let cancelled = false;
     fetchNihSceneOrgans()
@@ -3186,6 +3173,7 @@ export const AnatomicalModelManager: React.FC = () => {
 
   // Strictly isolate Z-Anatomy coordinate space from NIH Visible Human coordinate space.
   const activeSketchfabModels = useMemo(() => {
+    if (useReference && referenceView === 'legs') return activeSystems.muscular ? [legLayer] : [];
     if (useReference) return femaleLayers.filter(m => activeSystems[m.system] &&
       (referenceView==='body' || (referenceView==='breast' ? m.system==='integumentary' :
         ['visceral','skeletal','cardiovascular'].includes(m.system))));
@@ -3219,8 +3207,7 @@ export const AnatomicalModelManager: React.FC = () => {
     return activeAtlasPreset === 'nih-visible-human' ? activeNihOrgans : [];
   }, [activeAtlasPreset, activeNihOrgans]);
 
-  // Pre-mount the 7 authentic NIH female pelvic & mammary organs once per Z-Anatomy session
-  // and toggle only their group/mesh visibility (<1ms) so switching MALE <-> FEMALE never freezes.
+  // Only request supplemental geometry for the shared female scene.
   const allFemaleNihOrgans = useMemo(() => {
     return nihSceneCatalog?.female ?? [];
   }, [nihSceneCatalog]);
@@ -3254,8 +3241,7 @@ export const AnatomicalModelManager: React.FC = () => {
           ))}
         </group>
       )}
-      {canMountFemaleZAnatomyOverlay &&
-        (femaleSupplementWarm || showFemaleZAnatomyOrgans) && (
+      {showFemaleZAnatomyOrgans && (
           <FemaleZAnatomyOrgansGroup
             visible={showFemaleZAnatomyOrgans}
             nihOrgans={allFemaleNihOrgans}

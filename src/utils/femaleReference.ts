@@ -1,7 +1,9 @@
 import type { AnatomicalSystem, AnatomyState } from '../store/useAnatomyStore';
 import assets from '../data/femaleAssets.json';
 
-export type FemaleView = 'body' | 'pelvis' | 'breast' | 'shared';
+import legs from '../data/legAssets.json';
+
+export type FemaleView = 'legs' | 'body' | 'pelvis' | 'breast' | 'shared';
 export const femaleLayers = assets.map((asset) => ({
   ...asset,
   system: asset.system as AnatomicalSystem,
@@ -23,6 +25,19 @@ export const femaleLayers = assets.map((asset) => ({
   },
 }));
 
+// The donor geometry was registered by region. Keep it in its own scene.
+export const legLayer = {
+  ...femaleLayers.find((layer) => layer.system === 'muscular')!,
+  ...legs[0],
+  system: 'muscular' as const,
+  id: 'hra-female-vhf-legs',
+  uid: 'vhf-legs',
+  localPath: '/models/vhf/muscular.glb',
+  author: 'Thor E. Andreassen et al.',
+  authorUsername: 'Visible Human Female',
+  title: 'Female lower-limb musculature',
+  viewerUrl: 'https://doi.org/10.1038/s41597-022-01905-2',
+};
 export function nativeFemale(
   s: Pick<
     AnatomyState,
@@ -39,6 +54,8 @@ export function nativeFemale(
 
 // IDs are local to the pinned HRA conversion. Do not infer identity from proximity.
 export function includeFemalePart(id: string, view: FemaleView) {
+  if (view === 'legs') return /^VHF[0-9]{4}$/.test(id);
+  if (!/^HRAF[0-9]{4}$/.test(id)) return false;
   const n = Number(id.slice(4));
   if (view === 'breast') return n >= 4 && n <= 19 && n !== 4 && n !== 12;
   if (view === 'pelvis')
@@ -60,15 +77,16 @@ export function femaleScene(
   const pelvis = view === 'pelvis',
     breast = view === 'breast',
     body = view === 'body';
-  const focus = pelvis || breast;
+  const lower = view === 'legs';
+  const focus = pelvis || breast || lower;
   return {
     femaleView: view,
     biologicalSex: 'female',
     searchQuery: '',
     activeSystems: {
-      skeletal: !breast,
-      muscular: view === 'shared',
-      visceral: !breast,
+      skeletal: !breast && !lower,
+      muscular: view === 'shared' || lower,
+      visceral: !breast && !lower,
       cardiovascular: pelvis,
       nervous: body,
       integumentary: breast || body,
@@ -103,12 +121,14 @@ export function femaleScene(
     focusedLandmarkId: null,
     slicing: { ...s.slicing, enabled: false, offset: 0 },
     mobileSheetSnap: 'half',
-    cameraFocusPoint: pelvis
-      ? [-0.01, 0.822, -0.07]
-      : breast
-        ? [0, 1.21, 0.035]
-        : null,
-    cameraFocusRadius: pelvis ? 0.176 : breast ? 0.19 : null,
+    cameraFocusPoint: lower
+      ? [0, 0.7, -0.094]
+      : pelvis
+        ? [-0.01, 0.822, -0.07]
+        : breast
+          ? [0, 1.21, 0.035]
+          : null,
+    cameraFocusRadius: lower ? 0.72 : pelvis ? 0.176 : breast ? 0.19 : null,
     cameraFocusTrigger: s.cameraFocusTrigger + Number(focus),
     cameraTarget: [0, 0.93, -0.04],
     resetViewCounter: s.resetViewCounter + Number(!focus),

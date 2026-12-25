@@ -1,3 +1,4 @@
+import { termFamily } from '../../data/termLookup';
 import React, {
   useCallback,
   useEffect,
@@ -113,7 +114,10 @@ export const AnatomicalSearchBar: React.FC = () => {
       const enLower = part.cleanName.toLowerCase();
       const arLower = normalizeArabicText(cleanNameAr.toLowerCase());
       const latinLower = part.latinName.toLowerCase();
+      const family=termFamily(part.cleanName,part.system);
       const searchBlob = [
+        family?.en.toLowerCase() ?? '',
+        family ? normalizeArabicText(family.ar) : '',
         enLower,
         arLower,
         cleanNameAr.toLowerCase(),

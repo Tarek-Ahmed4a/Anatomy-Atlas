@@ -3,9 +3,9 @@
 
 ---
 
-> **تحديث النموذج الأنثوي** افتح Full body ثم Female واختر الحوض أو الثدي. التعديلات متاحة في الكود المصدري، وقد تكون ملفات التثبيت المنشورة أقدم من هذا التحديث.
+> **الإصدار 2.1.0** افتح Full body ثم Female واختر الحوض أو الثدي أو عضلات الطرفين السفليين. دراسة العضلات تخص عينة أنثوية مستقلة.
 >
-> The [new female reference and study views](FEMALE_REFERENCE.md) are in source. Published installers may predate these changes.
+> [Release notes](releases/v2.1.0.md) · [Female studies and source credits](FEMALE_REFERENCE.md)
 
 ## تحميل البرنامج بضغطة واحدة (بدون خبرة تقنية أو GitHub) | One-Click Download
 
@@ -27,7 +27,7 @@
 
 1. **Tab 1 — `3D Master Atlas` (الأطلس الرئيسي ثلاثي الأبعاد)**
    - Six Z-Anatomy layers with a shared skeleton, muscles, viscera, cardiovascular, nervous and integumentary anatomy.
-   - A separate [HRA female reference](FEMALE_REFERENCE.md) with 956 components and focused studies of the pelvis and breast. Skeleton and muscle coverage is partial.
+   - A separate [HRA female reference](FEMALE_REFERENCE.md) with 956 components and focused studies of the pelvis and breast. Skeleton and muscle coverage is partial. A separate female lower-limb study adds 38 bilateral pairs.
    - Interactive isolation, peeling, exploded views and axial, sagittal and coronal clipping planes.
    - Smoothed surfaces, tissue-dependent roughness, camera-relative lighting and adaptive render resolution.
    - English and Arabic inspection with linked notes for selected structures and explicit markers for missing TA98 codes.
@@ -43,7 +43,7 @@
 
 ## Clinical Accuracy Audit / التحقق والتدقيق التشريحي
 
-The 67 core software checks pass. The strict audit still flags 1,558 mesh entries without a TA98 code. This is an educational atlas with partial terminology coverage. See [validation scope and limitations](MEDICAL_ACCURACY_AUDIT_REPORT.md).
+The 67 core software checks pass. The strict audit still flags 924 mesh entries without a TA98 code. This is an educational atlas with partial terminology coverage. See [validation scope and limitations](MEDICAL_ACCURACY_AUDIT_REPORT.md).
 
 لم تكتمل مراجعة كل الأكواد التشريحية. يعرض التطبيق حالة الرمز غير الموثّق بدلًا من اختراع كود له.
 
@@ -87,12 +87,7 @@ cd android && ./gradlew assembleDebug
 
 ### Triggering Automated `.exe` & `.apk` GitHub Releases
 
-Push a version tag to trigger [`.github/workflows/build-release.yml`](./.github/workflows/build-release.yml) and automatically publish **`AnatomyAtlas3D-Setup.exe`** and **`AnatomyAtlas3D-Android.apk`** to **Releases → Latest**:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+The [release workflow](.github/workflows/build-release.yml) runs the geometry tests first. Set the same version in package.json, package-lock.json and the app version fallback. Publish from main by adding a new releases/vX.Y.Z.md file in that version's push, or push a matching version tag. Use one trigger per version. The workflow publishes after both builds succeed. Android packages use the debug signing configuration.
 
 Or open **Actions → Build & Publish Cross-Platform Releases → Run workflow** to build downloadable artifacts manually.
 

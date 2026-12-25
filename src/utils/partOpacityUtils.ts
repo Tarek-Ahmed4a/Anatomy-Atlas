@@ -1,3 +1,4 @@
+import { cloneTissue } from './studioTissues';
 import * as THREE from 'three';
 
 /**
@@ -96,8 +97,8 @@ export function applyMeshPartOpacityOverride(
 
     if (!cloneMat) {
       cloneMat = Array.isArray(baseMat)
-        ? baseMat.map((m) => m.clone())
-        : baseMat.clone();
+        ? baseMat.map((m) => cloneTissue(m))
+        : cloneTissue(baseMat);
       mesh.userData.__opacityCloneMat = cloneMat;
     }
 

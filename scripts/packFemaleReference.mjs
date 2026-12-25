@@ -10,7 +10,8 @@ import { draco } from '@gltf-transform/functions';
 import draco3d from 'draco3d';
 
 const input = process.argv[2];
-const out = 'public/models/hra-female';
+const legs = process.argv[3] === '--legs';
+const out = legs ? 'public/models/vhf' : 'public/models/hra-female';
 const source = JSON.parse(
   fs.readFileSync(path.join(input, 'atlas-female.json'))
 );
@@ -34,6 +35,20 @@ const palette = {
 };
 function style(p) {
   const n = p.name.toLowerCase();
+  if (p.system === 'donor-muscle') {
+    const group = /gluteus|gemellus|obturator|piriformis/.test(n)
+      ? 'a7464b'
+      : /adductor|gracilis|pectineus/.test(n)
+        ? 'c95e55'
+        : /tibialis|extensor|peroneus/.test(n)
+          ? 'd97a66'
+          : /vastus|rectus femoris/.test(n)
+            ? 'cf514b'
+            : /soleus|gastrocnemius|popliteus|plantaris/.test(n)
+              ? 'ac4145'
+              : 'bb544d';
+    return ['muscular', group];
+  }
   const [layer, base] = palette[p.system];
   let color = base;
   if (/ligament|mesovarium|mesosalpinx|pouch/.test(n)) color = 'dfc4ae';
@@ -55,11 +70,13 @@ const io = new NodeIO()
     'draco3d.decoder': await draco3d.createDecoderModule(),
   });
 const data = new Map();
-const parts = source.parts.filter(
-  (p) => /^HRAF\d{4}$/.test(p.id) && p.system !== 'pregnancy'
+const parts = source.parts.filter((p) =>
+  legs
+    ? /^VHF\d{4}$/.test(p.id) && p.system === 'donor-muscle'
+    : /^HRAF\d{4}$/.test(p.id) && p.system !== 'pregnancy'
 );
-assert.equal(parts.length, 956);
-assert.equal(new Set(parts.map((p) => p.id)).size, 956);
+assert.equal(parts.length, legs ? 76 : 956);
+assert.equal(new Set(parts.map((p) => p.id)).size, legs ? 76 : 956);
 fs.mkdirSync(out, { recursive: true });
 const manifest = [];
 for (const system of new Set(parts.map((p) => style(p)[0]))) {
@@ -130,7 +147,30 @@ for (const system of new Set(parts.map((p) => style(p)[0]))) {
         .createNode(p.id)
         .setExtras({
           hraId: p.id,
-          hraLabel: p.name,
+          hraLabel: legs
+            ? p.name
+                .replace(
+                  /^Biceps femoris long( head)? /,
+                  'Long head of biceps femoris '
+                )
+                .replace(
+                  /^Biceps femoris short( head)? /,
+                  'Short head of biceps femoris '
+                )
+                .replace(
+                  /^Gastrocnemius lateral /,
+                  'Lateral head of gastrocnemius '
+                )
+                .replace(
+                  /^Gastrocnemius medial /,
+                  'Medial head of gastrocnemius '
+                )
+                .replace(/^Peroneus longus /, 'Fibularis longus ')
+                .replace(
+                  / \((left|right)\)$/,
+                  (_, side) => ' ' + (side === 'left' ? 'Left' : 'Right')
+                )
+            : p.name,
           hraSystem: p.system,
           hraConcept: p.conceptId,
           organGroupId: p.id,
@@ -173,6 +213,6 @@ for (const system of new Set(parts.map((p) => style(p)[0]))) {
   console.log(manifest.at(-1));
 }
 fs.writeFileSync(
-  'src/data/femaleAssets.json',
+  legs ? 'src/data/legAssets.json' : 'src/data/femaleAssets.json',
   JSON.stringify(manifest, null, 2) + '\n'
 );

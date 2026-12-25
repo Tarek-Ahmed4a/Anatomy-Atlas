@@ -1,3 +1,4 @@
+import { cloneTissue } from './studioTissues';
 import * as THREE from 'three';
 import {
   HOVERED_EMISSIVE_COLOR,
@@ -15,7 +16,7 @@ export type AnatomicalHighlightState = 0 | 1 | 2; // 0 = normal, 1 = hovered, 2 
 export function cloneClinicalHighlightMaterial(
   srcMat: THREE.Material
 ): THREE.Material {
-  return srcMat.clone();
+  return cloneTissue(srcMat);
 }
 
 /**

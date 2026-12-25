@@ -450,7 +450,7 @@ export function structureNote(
       }
     }
   }
-  const study = part.hraId ? notes.get(Number(part.hraId.slice(4))) : null;
+  const study = part.hraId?.startsWith("HRAF") ? notes.get(Number(part.hraId.slice(4))) : null;
 
   const side =
     part.laterality === 'Left'

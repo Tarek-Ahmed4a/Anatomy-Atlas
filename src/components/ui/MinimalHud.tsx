@@ -1100,6 +1100,7 @@ export const MinimalHud: React.FC = () => {
           className="pointer-events-auto flex max-w-[calc(100vw-1rem)] flex-nowrap items-center justify-start xl:justify-center gap-1 md:gap-1.5 overflow-x-auto no-scrollbar rounded-full border border-white/15 bg-zinc-950/80 px-1.5 py-1 md:p-1.5 backdrop-blur-md shadow-2xl"
         >
           {SYSTEM_DISPLAY_ORDER.map((systemId) => {
+            if(study==='legs'&&systemId!=='muscular')return null;
             if(study==='pelvis'&&!['skeletal','visceral','cardiovascular'].includes(systemId))return null;
             if(study==='breast'&&systemId!=='integumentary')return null;
             const sys = ANATOMICAL_SYSTEMS[systemId];

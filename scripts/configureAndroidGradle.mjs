@@ -15,6 +15,17 @@ if (fs.existsSync(gradlePropsPath)) {
 const appBuildGradlePath = path.resolve('android', 'app', 'build.gradle');
 if (fs.existsSync(appBuildGradlePath)) {
   let gradle = fs.readFileSync(appBuildGradlePath, 'utf8');
+  // Capacitor's pristine template otherwise reports 1.0 on every build.
+  const {version}=JSON.parse(fs.readFileSync('package.json','utf8'));
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version)) throw Error('Expected major.minor.patch');
+  const [major,minor,patch]=version.split('.').map(Number);
+  const code=major*1000000+minor*1000+patch;
+  if(!code || !/versionCode\s+\d+/.test(gradle) || !/versionName\s+"[^"]+"/.test(gradle)){
+    throw Error('Android version template not recognized');
+  }
+  gradle=gradle.replace(/versionCode\s+\d+/, 'versionCode '+code)
+    .replace(/versionName\s+"[^"]+"/,'versionName "'+version+'"');
+  fs.writeFileSync(appBuildGradlePath, gradle, 'utf8');
   if (!gradle.includes('androidResources') && gradle.includes('android {')) {
     gradle = gradle.replace(
       'android {\n',

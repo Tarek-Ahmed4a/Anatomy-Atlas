@@ -182,7 +182,7 @@ const CameraRig: React.FC = () => {
     const resized = lastSize.current.width!==size.width || lastSize.current.height!==size.height;
     lastSize.current=size;
     if (cameraFocusTrigger === prevFocusTriggerRef.current &&
-        !(resized && cameraFocusPoint && (femaleView==='pelvis'||femaleView==='breast'))) return;
+        !(resized && cameraFocusPoint && (femaleView==='pelvis'||femaleView==='breast'||femaleView==='legs'))) return;
     prevFocusTriggerRef.current = cameraFocusTrigger;
 
     const controls = controlsRef.current;
@@ -203,8 +203,12 @@ const CameraRig: React.FC = () => {
     }
     viewDir.normalize();
 
+    // Keep both limbs inside the viewport, even for close-ups on portrait phones.
+    const radius = cameraFocusRadius ?? 0.055;
+    const aspect = Math.max(.3,size.width/Math.max(size.height,1));
+    const halfWidth = femaleView==='legs' ? .225 : radius;
     const desiredDistance = cameraFocusPoint
-      ? Math.max((cameraFocusRadius ?? 0.055) * 3.0 / Math.min(1, Math.max(.38,size.width/size.height)), 0.12)
+      ? Math.max(3 * radius, 3 * halfWidth / aspect, 0.12)
       : Math.max((selectedPart?.boundingRadius ?? 0.15) * 3.2, 0.45);
     cameraPosGoalRef.current
       .copy(center)

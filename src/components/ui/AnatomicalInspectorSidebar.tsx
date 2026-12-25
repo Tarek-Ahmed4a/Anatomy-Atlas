@@ -1,3 +1,4 @@
+import { termFamily } from '../../data/termLookup';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -102,7 +103,7 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
   }, [medicalProfile?.thumbnailUrl, selectedPart?.meshUuid]);
 
   useEffect(() => {
-    if (!selectedPart || activeTab === 'pdf-books' || activeTab === 'feedback') {
+    if (!selectedPart || selectedPart.hraId?.startsWith('VHF') || activeTab === 'pdf-books' || activeTab === 'feedback') {
       setHraEnrichment(null);
       setIsLoadingHra(false);
       return;
@@ -152,7 +153,7 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
     Boolean(selectedPart?.organGroupId?.startsWith('landmark::'));
 
   const matchedOrganLandmarks = useMemo(() => {
-    if (!selectedPart) return [];
+    if (!selectedPart || selectedPart.hraId?.startsWith('VHF')) return [];
     const landmarkParentKey =
       selectedPart.organGroupId?.startsWith('landmark::')
         ? selectedPart.organGroupId.split('::')[1]
@@ -228,6 +229,7 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
     }
   };
 
+  const family = !medicalProfile.ta98Code && termFamily(selectedPart.cleanName,selectedPart.system);
   const systemInfo = ANATOMICAL_SYSTEMS[medicalProfile.system];
   const isArabic = language === 'ar';
   const isIsolated =
@@ -406,9 +408,14 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
             {medicalProfile.ta98Code && /^A\d/.test(medicalProfile.ta98Code)
               ? 'TA98 '+medicalProfile.ta98Code : isArabic?'رمز غير موثّق':'TA98 unverified'}
           </span>
+          {family && <span className="text-sky-200">
+            {isArabic?'فئة تشريحية • '+family.ar:'TA98 class • '+family.en} ({family.code})
+          </span>}
           {medicalProfile.referenceUrl && <a href={medicalProfile.referenceUrl} target="_blank"
             rel="noopener noreferrer" className="text-teal-200 underline">{isArabic?'المصدر العلمي':'NCBI reference'} ↗</a>}
-          {selectedPart.hraId && <a href="https://lod.humanatlas.io/ref-organ/united-female/v1.10"
+          {selectedPart.hraId?.startsWith("VHF") && <a href="https://doi.org/10.1038/s41597-022-01905-2"
+            target="_blank" rel="noopener noreferrer" className="text-sky-200 underline">Visible Human Female ↗</a>}
+          {selectedPart.hraId?.startsWith("HRAF") && <a href="https://lod.humanatlas.io/ref-organ/united-female/v1.10"
             target="_blank" rel="noopener noreferrer" className="text-sky-200 underline">HRA Female ↗</a>}
           {medicalProfile.fmaId && (
             <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-zinc-300">

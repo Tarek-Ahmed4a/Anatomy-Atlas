@@ -1011,6 +1011,7 @@ function formatCleanDisplayName(rawName: string): {
     .replace(/\s+/g, ' ')
     .trim();
 
+  prefixless = prefixless.replace(/^bucinator\b/i,'Buccinator').replace(/^subfacial prepatellar bursa/i,'Subfascial prepatellar bursa');
   prefixless = prefixless.replace(/(phalanx of (?:first|second|third|fourth|fifth)) finger of foot/i,'$1 toe');
   const cleanName = toTitleCase(prefixless || stripped || 'Anatomical Structure');
   const baseLookupKey = stripLateralityTokens(prefixless).toLowerCase();

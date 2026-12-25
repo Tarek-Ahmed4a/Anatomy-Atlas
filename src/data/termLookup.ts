@@ -1,4 +1,6 @@
+import extra from './qualifiedTerms.json';
 import rows from './atlasTerms.json';
+const specific: Record<string, string[]> = extra;
 const index: Record<string, string[]> = rows;
 
 // Site-specific terms with ambiguous short names in TA98 are resolved only
@@ -132,6 +134,13 @@ export function atlasTerm(label: string, hraId?: string, system?: string) {
   const section = system && qualified[system];
   if (section && Object.prototype.hasOwnProperty.call(section, base))
     return { code: section[base][0], latin: section[base][1] };
+  // These matches are reviewed full names qualified by system. Do not
+  // transfer a code between laterally distinct lobes or paired bronchi.
+  const lookupKey = system + ':' + (/segment of liver/.test(key) ? key : base);
+  if (Object.prototype.hasOwnProperty.call(specific, lookupKey)) {
+    const [code, latin] = specific[lookupKey];
+    return { code, latin };
+  }
   const exact =
     (Object.prototype.hasOwnProperty.call(index, key)
       ? index[key]
@@ -139,7 +148,81 @@ export function atlasTerm(label: string, hraId?: string, system?: string) {
     (Object.prototype.hasOwnProperty.call(index, base)
       ? index[base]
       : undefined);
-  const id = hraId ? context[Number(hraId.slice(4))] : undefined;
+  const id = hraId?.startsWith('HRAF')
+    ? context[Number(hraId.slice(4))]
+    : undefined;
   if (id && id !== exact?.[0]) return { code: id, latin: '' };
   return exact ? { code: exact[0], latin: exact[1] } : undefined;
+}
+
+// TA98 names some numbered structures as a class. Return a separate value so
+// the inspector can offer a reference without claiming a unique part code.
+export function termFamily(label: string, system: string) {
+  if (system !== 'skeletal') return;
+  const base = label.toLowerCase().replace(/ (left|right)$/, '');
+  const groups: [RegExp, string, string, string][] = [
+    [
+      /^vertebra c[3-6]$/,
+      'A02.2.02.001',
+      'Cervical vertebrae',
+      'الفقرات العنقية',
+    ],
+    [
+      /^vertebra t([1-9]|1[0-2])$/,
+      'A02.2.03.001',
+      'Thoracic vertebrae',
+      'الفقرات الصدرية',
+    ],
+    [
+      /^vertebra l[1-5]$/,
+      'A02.2.04.001',
+      'Lumbar vertebrae',
+      'الفقرات القطنية',
+    ],
+    [
+      /^(first|second|third|fourth|fifth) metacarpal bone$/,
+      'A02.4.09.001',
+      'Metacarpals',
+      'عظام مشط اليد',
+    ],
+    [
+      /^(first|second|third|fourth|fifth) metatarsal bone$/,
+      'A02.5.17.001',
+      'Metatarsals',
+      'عظام مشط القدم',
+    ],
+    [
+      /^(third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth) rib$/,
+      'A02.3.02.001',
+      'Rib',
+      'الأضلاع',
+    ],
+    [
+      /^costal cartilage of (first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) rib$/,
+      'A02.3.01.005',
+      'Costal cartilage',
+      'الغضاريف الضلعية',
+    ],
+    [
+      /^(upper|lower) (medial|lateral) incisor$/,
+      'A05.1.03.004',
+      'Incisors',
+      'القواطع',
+    ],
+    [/^(upper|lower) canine$/, 'A05.1.03.005', 'Canines', 'الأنياب'],
+    [
+      /^(upper|lower) (first|second) premolar$/,
+      'A05.1.03.006',
+      'Premolars',
+      'الضواحك',
+    ],
+    [
+      /^(upper|lower) (first|second) molar tooth$/,
+      'A05.1.03.007',
+      'Molars',
+      'الأضراس',
+    ],
+  ];
+  for (const [test, code, en, ar] of groups)
+    if (test.test(base)) return { code, en, ar };
 }

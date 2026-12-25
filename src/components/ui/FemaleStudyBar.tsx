@@ -13,7 +13,8 @@ const views = [
   ['body', 'Reference', 'المرجع'],
   ['pelvis', 'Pelvis', 'الحوض'],
   ['breast', 'Breast', 'الثدي'],
-  ['shared', 'Shared atlas', 'الأطلس المشترك'],
+  ['legs', 'Legs', 'الساقان'],
+  ['shared', 'Shared', 'المشترك'],
 ] as const;
 
 export function FemaleStudyBar() {
@@ -67,12 +68,14 @@ export function FemaleStudyBar() {
         body: 'مرجع HRA • تغطية جزئية للعظام والعضلات',
         pelvis: 'حوض مرجعي • الرحم وملحقاته',
         breast: 'تفاصيل الغدة دون الجلد والدهون',
+        legs: 'عضلات الطرفين السفليين • عينة أنثوية مستقلة',
         shared: 'نموذج تشريحي مشترك • محاذاة تقريبية',
       }
     : {
         body: 'HRA Female  ·  Partial skeleton and muscles',
         pelvis: 'HRA Female  ·  Reproductive anatomy',
         breast: 'HRA Female  ·  Skin and fat removed',
+        legs: 'Visible Human Female  ·  Separate donor study',
         shared: 'Shared anatomy  ·  Approximate alignment',
       };
   return (
@@ -90,7 +93,7 @@ export function FemaleStudyBar() {
             onClick={() => setView(key)}
             aria-pressed={view === key}
             className={
-              'px-2 md:px-3 py-1.5 whitespace-nowrap rounded-full text-[11px] font-semibold transition-colors ' +
+              'px-1.5 md:px-3 py-1.5 whitespace-nowrap rounded-full text-[11px] font-semibold transition-colors ' +
               (view === key
                 ? 'bg-teal-200 text-slate-950'
                 : 'text-slate-300 hover:bg-slate-700')
@@ -151,6 +154,33 @@ export function FemaleStudyBar() {
                 : ar
                   ? 'الأوعية'
                   : 'Vessels'}
+            </button>
+          ))}
+        </div>
+      )}
+      {view === 'legs' && (
+        <div className="flex gap-1">
+          {(
+            [
+              ['All', 'الكل', 0.7, 0.72],
+              ['Hip', 'الورك', 0.838, 0.31],
+              ['Knee', 'الركبة', 0.48, 0.27],
+              ['Calf', 'الربلة', 0.29, 0.26],
+            ] as const
+          ).map(([en, arabic, y, radius]) => (
+            <button
+              key={en}
+              type="button"
+              onClick={() =>
+                store.setState((s) => ({
+                  cameraFocusPoint: [0, y, -0.09],
+                  cameraFocusRadius: radius,
+                  cameraFocusTrigger: s.cameraFocusTrigger + 1,
+                }))
+              }
+              className="px-2 py-1 rounded-full text-[11px] border border-slate-700 bg-slate-900 text-slate-200 hover:text-teal-200"
+            >
+              {ar ? arabic : en}
             </button>
           ))}
         </div>

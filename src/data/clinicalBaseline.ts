@@ -1,3 +1,4 @@
+import legArabic from './legArabic.json';
 import { structureNote, muscleRecord } from './structureNotes';
 import type { AnatomicalSystem } from '../store/useAnatomyStore';
 import { resolveTextbookEntry } from '../services/textbookKnowledgeService';
@@ -5085,7 +5086,17 @@ export interface ResolvedBaseline {
   fallbackArTitle?: string;
 }
 
-export function resolveClinicalBaseline(
+export function resolveClinicalBaseline(part:AnatomicalPartInfo):ResolvedBaseline {
+  const result=resolveLocalProfile(part);
+  if(part.hraId?.startsWith('VHF')){
+    const name=(legArabic as Record<string,string>)[part.ta98Code];
+    if(name) result.profile.cleanNameAr=formatArabicNameWithLaterality(name,part.laterality);
+    result.profile.cleanNameEn=part.cleanName;
+  }
+  return result;
+}
+
+function resolveLocalProfile(
   part: AnatomicalPartInfo
 ): ResolvedBaseline {
   const note=structureNote(part);
