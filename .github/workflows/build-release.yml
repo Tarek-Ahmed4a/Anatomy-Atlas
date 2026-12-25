@@ -2,6 +2,8 @@ name: Build & Publish Cross-Platform Releases
 
 on:
   push:
+    branches: [main]
+    paths: ['releases/v*.md']
     tags:
       - 'v*'
   workflow_dispatch:
@@ -10,7 +12,36 @@ permissions:
   contents: write
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Validate release version and notes
+        id: target
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            test "$GITHUB_REF_NAME" = "$tag"
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test -s "releases/$tag.md"
+            git ls-remote --exit-code --tags origin "refs/tags/$tag" && { echo "Tag exists"; exit 1; } || test "$?" = 2
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - run: npm ci --ignore-scripts
+      - run: npm run test:atlas
+
   build-windows-exe:
+    needs: validate
     name: Build Windows 1-Click Installer (.exe)
     runs-on: windows-latest
     steps:
@@ -60,6 +91,7 @@ jobs:
           if-no-files-found: error
 
   build-android-apk:
+    needs: validate
     name: Build Android Mobile (.apk)
     runs-on: ubuntu-latest
     steps:
@@ -139,30 +171,44 @@ jobs:
 
   publish-github-release:
     name: Publish GitHub Release
-    needs: [build-windows-exe, build-android-apk]
-    if: always() && !cancelled() && startsWith(github.ref, 'refs/tags/v') && (needs.build-windows-exe.result == 'success' || needs.build-android-apk.result == 'success')
+    needs: [validate, build-windows-exe, build-android-apk]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: releases
       - name: Download Windows Installer Artifact
-        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: windows-desktop-release
           path: dist-release
 
       - name: Download Android APK Artifact
-        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: android-mobile-apk
           path: dist-release
 
-      - name: List Staged Release Assets
-        run: ls -lh dist-release
+      - name: Verify both installers and generate checksums
+        shell: bash
+        run: |
+          tag="${{ needs.validate.outputs.tag }}"
+          if test -s "releases/$tag.md"; then cp "releases/$tag.md" release-notes.md; else echo "Anatomy Atlas 3D $tag" > release-notes.md; fi
+          cd dist-release
+          test -s AnatomyAtlas3D-Setup.exe
+          test -s AnatomyAtlas3D-Android.apk
+          sha256sum *.apk *.exe > SHA256SUMS.txt
+          ls -lh
 
       - name: Publish Release Assets to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.validate.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Anatomy Atlas 3D ${{ needs.validate.outputs.tag }}
+          body_path: release-notes.md
+          fail_on_unmatched_files: true
           generate_release_notes: true
           files: dist-release/*
         env:
