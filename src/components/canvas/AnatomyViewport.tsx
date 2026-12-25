@@ -68,6 +68,11 @@ function resolveLivePartCenter(
 const CameraRig: React.FC = () => {
   const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
   const { camera, scene, raycaster, invalidate } = useThree();
+  const size=useThree(s=>s.size);
+  const setDpr=useThree(s=>s.setDpr);
+  const pixelBudget=window.matchMedia('(pointer: coarse)').matches?2_400_000:4_800_000;
+  const stillDpr=Math.max(.75, Math.min(window.devicePixelRatio||1,2,
+    Math.sqrt(pixelBudget/Math.max(1,size.width*size.height))));
   const registry = useSceneMeshRegistry();
 
   const resetViewCounter = useAnatomyStore((s) => s.resetViewCounter);
@@ -82,6 +87,8 @@ const CameraRig: React.FC = () => {
 
   const prevResetCounterRef = useRef(resetViewCounter);
   const prevFocusTriggerRef = useRef(cameraFocusTrigger);
+  const lastSize = useRef(size);
+  const femaleView=useAnatomyStore(s=>s.femaleView);
   const prevPresetTriggerRef = useRef(cameraPresetTrigger);
   const flightModeRef = useRef<'idle' | 'reset' | 'focus' | 'preset'>('idle');
   const targetGoalRef = useRef(DEFAULT_TARGET_VECTOR.clone());
@@ -109,8 +116,16 @@ const CameraRig: React.FC = () => {
     }
 
     let isControlActive = false;
+    let settle:number|undefined;
+    setDpr(stillDpr);
+    const restoreDetail=()=>{
+      window.clearTimeout(settle);
+      settle=window.setTimeout(()=>{setDpr(stillDpr);invalidate()},220);
+    };
 
     const handleControlStart = () => {
+      window.clearTimeout(settle);
+      if(stillDpr>1.15) setDpr(1.1);
       isControlActive = true;
       flightModeRef.current = 'idle';
       invalidate();
@@ -128,6 +143,7 @@ const CameraRig: React.FC = () => {
       isControlActive = false;
       cameraInteractionState.isOrbiting = false;
       if (wasActive) {
+        restoreDetail();
         invalidate();
       }
     };
@@ -141,13 +157,14 @@ const CameraRig: React.FC = () => {
     });
     return () => {
       cameraInteractionState.isOrbiting = false;
+      window.clearTimeout(settle);
       controls.removeEventListener('start', handleControlStart);
       controls.removeEventListener('change', handleControlChange);
       controls.removeEventListener('end', handleControlEnd);
       window.removeEventListener('pointerup', handleControlEnd);
       window.removeEventListener('pointercancel', handleControlEnd);
     };
-  }, [camera, raycaster, invalidate]);
+  }, [camera, raycaster, invalidate, stillDpr, setDpr]);
 
   // Trigger smooth camera & target reset whenever resetViewCounter increments
   useEffect(() => {
@@ -162,7 +179,10 @@ const CameraRig: React.FC = () => {
 
   // Trigger smooth auto-fly to frame selected anatomical part or specific landmark point
   useEffect(() => {
-    if (cameraFocusTrigger === prevFocusTriggerRef.current) return;
+    const resized = lastSize.current.width!==size.width || lastSize.current.height!==size.height;
+    lastSize.current=size;
+    if (cameraFocusTrigger === prevFocusTriggerRef.current &&
+        !(resized && cameraFocusPoint && (femaleView==='pelvis'||femaleView==='breast'))) return;
     prevFocusTriggerRef.current = cameraFocusTrigger;
 
     const controls = controlsRef.current;
@@ -184,7 +204,7 @@ const CameraRig: React.FC = () => {
     viewDir.normalize();
 
     const desiredDistance = cameraFocusPoint
-      ? Math.max((cameraFocusRadius ?? 0.055) * 3.0, 0.18)
+      ? Math.max((cameraFocusRadius ?? 0.055) * 3.0 / Math.min(1, Math.max(.38,size.width/size.height)), 0.12)
       : Math.max((selectedPart?.boundingRadius ?? 0.15) * 3.2, 0.45);
     cameraPosGoalRef.current
       .copy(center)
@@ -194,6 +214,7 @@ const CameraRig: React.FC = () => {
     invalidate();
   }, [
     cameraFocusTrigger,
+    size, femaleView,
     cameraFocusPoint,
     cameraFocusRadius,
     selectedPart,
@@ -273,7 +294,7 @@ const CameraRig: React.FC = () => {
       rotateSpeed={0.85}
       zoomSpeed={1.0}
       panSpeed={0.85}
-      minDistance={0.12}
+      minDistance={0.075}
       maxDistance={4.5}
       touches={{
         ONE: THREE.TOUCH.ROTATE,
@@ -293,7 +314,7 @@ const ClinicalEnvironment: React.FC = () => {
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
 
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.26;
+    scene.environmentIntensity = .37;
 
     return () => {
       scene.environment = null;
@@ -312,18 +333,21 @@ const ClinicalEnvironment: React.FC = () => {
  * rotates automatically with zero per-frame JS work.
  */
 export const CameraRakingLightRig: React.FC = () => {
-  const { camera } = useThree();
+  const { camera,scene } = useThree();
 
   useEffect(() => {
-    const keyLight = new THREE.DirectionalLight('#fffcf5', 1.38);
+    // Three only gathers lights in the scene graph. R3F's default camera can be detached.
+    const wasDetached=!camera.parent;
+    if(wasDetached) scene.add(camera);
+    const keyLight = new THREE.DirectionalLight('#fff6ea', 1.72);
     keyLight.position.set(3.2, 2.8, 1.0);
     keyLight.target.position.set(0, 0, -3.2);
 
-    const fillLight = new THREE.DirectionalLight('#f8fafc', 0.38);
+    const fillLight = new THREE.DirectionalLight('#deecff', .58);
     fillLight.position.set(-4.0, -2.05, 0.8);
     fillLight.target.position.set(0, 0, -3.2);
 
-    const rimLight = new THREE.DirectionalLight('#bae6fd', 0.45);
+    const rimLight = new THREE.DirectionalLight('#bfddf9', .8);
     rimLight.position.set(1.7, 2.44, -8.4);
     rimLight.target.position.set(0, 0, -3.2);
 
@@ -339,8 +363,9 @@ export const CameraRakingLightRig: React.FC = () => {
 
     return () => {
       attached.forEach((obj) => camera.remove(obj));
+      if(wasDetached && camera.parent===scene) scene.remove(camera);
     };
-  }, [camera]);
+  }, [camera,scene]);
 
   return <ambientLight intensity={0.16} color="#f8fafc" />;
 };
@@ -440,6 +465,7 @@ export const AnatomyViewport: React.FC<AnatomyViewportProps> = ({
   return (
     <div
       aria-hidden={!isAtlasActive}
+      style={{ background:'radial-gradient(ellipse at 50% 43%, #203449 0%, #0f1c2b 48%, #060b12 100%)' }}
       className={cn(
         'fixed inset-0 h-full w-full bg-black touch-none select-none',
         isAtlasActive
@@ -448,28 +474,29 @@ export const AnatomyViewport: React.FC<AnatomyViewportProps> = ({
       )}
     >
       <Canvas
+        onCreated={({gl})=>{gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=1.04;}}
         frameloop={isAtlasActive ? 'demand' : 'never'}
         shadows={false}
         dpr={[0.75, maxDpr]}
         camera={{
           position: initialCameraPos,
           fov: 40,
-          near: 0.05,
+          near: 0.005,
           far: 15,
         }}
         gl={{
           antialias: true,
           stencil: true,
-          alpha: false,
+          alpha: true,
           logarithmicDepthBuffer: false,
           powerPreference: 'high-performance',
           localClippingEnabled: true,
           outputColorSpace: THREE.SRGBColorSpace,
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 0.95,
+          toneMapping: THREE.NeutralToneMapping,
+          toneMappingExposure: 1.04,
         }}
       >
-        <color attach="background" args={['#000000']} />
+
         <ViewportFrameloopSync active={isAtlasActive} />
 
         <StudioLighting />

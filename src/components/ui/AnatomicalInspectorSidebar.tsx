@@ -239,9 +239,13 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
 
   const isPrimaryTextbook = medicalProfile.source === 'textbook-primary';
   const sourceBadge =
-    isPrimaryTextbook
+    medicalProfile.source==='structure-note'
+      ? {label:'ANATOMY NOTE',cls:'text-teal-200 border-teal-400/30'}
+      : medicalProfile.source==='model-label'
+      ? {label:'MODEL LABEL',cls:'text-amber-200 border-amber-400/30'}
+      : isPrimaryTextbook
       ? {
-          label: '📘 PRIMARY SOURCE: ANATOMY TEXTBOOK',
+          label: 'TEXTBOOK INDEX',
           cls: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200',
         }
       : medicalProfile.source === 'live-api'
@@ -399,8 +403,13 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
         {/* Ontology Codes + Data Source Row */}
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
           <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-zinc-200">
-            TA98: {medicalProfile.ta98Code}
+            {medicalProfile.ta98Code && /^A\d/.test(medicalProfile.ta98Code)
+              ? 'TA98 '+medicalProfile.ta98Code : isArabic?'رمز غير موثّق':'TA98 unverified'}
           </span>
+          {medicalProfile.referenceUrl && <a href={medicalProfile.referenceUrl} target="_blank"
+            rel="noopener noreferrer" className="text-teal-200 underline">{isArabic?'المصدر العلمي':'NCBI reference'} ↗</a>}
+          {selectedPart.hraId && <a href="https://lod.humanatlas.io/ref-organ/united-female/v1.10"
+            target="_blank" rel="noopener noreferrer" className="text-sky-200 underline">HRA Female ↗</a>}
           {medicalProfile.fmaId && (
             <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-zinc-300">
               {medicalProfile.fmaId}

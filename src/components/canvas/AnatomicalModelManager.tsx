@@ -1,3 +1,5 @@
+import { finishTissue } from '../../utils/studioTissues';
+import { femaleLayers, nativeFemale, includeFemalePart } from '../../utils/femaleReference';
 import React, {
   Component,
   Suspense,
@@ -1395,6 +1397,8 @@ const SketchfabSystemGlbContent: React.FC<{
   onSceneReady: () => void;
 }> = ({ entry, onSceneReady }) => {
   const { invalidate } = useThree();
+  const hra = entry.id.startsWith('hra-female-');
+  const view = useAnatomyStore(s=>hra?s.femaleView:'shared');
   const gltf = useGLTF(
     resolveAssetUrl(entry.localPath),
     true,
@@ -1490,6 +1494,13 @@ const SketchfabSystemGlbContent: React.FC<{
         if (!(child as THREE.Mesh).isMesh) return;
         const mesh = child as THREE.Mesh;
         partIndex += 1;
+        if (hra && !includeFemalePart(mesh.userData.hraId,view)) {
+          mesh.visible=false;
+          mesh.layers.disable(0);
+          mesh.raycast=NOOP_RAYCAST;
+          mesh.userData.__isNoiseFiltered=true;
+          return;
+        }
 
         if (mesh.geometry && !mesh.geometry.boundingBox) {
           mesh.geometry.computeBoundingBox();
@@ -1538,7 +1549,12 @@ const SketchfabSystemGlbContent: React.FC<{
           system: meshSystem,
         };
 
-        if (entry.alignment.useSharedOrigin) {
+        if(hra){
+          readableName=mesh.userData.hraLabel;
+          mesh.name=readableName;
+          mesh.userData.__nativeFemale=true;
+          mesh.userData.__spatialBounds=spatialBounds;
+        } else if (entry.alignment.useSharedOrigin) {
           // Official Z-Anatomy ZIP bundles preserve genuine anatomical names & authoritative system layers
           mesh.name = hierarchyName;
           mesh.userData.system = entry.system;
@@ -1589,14 +1605,14 @@ const SketchfabSystemGlbContent: React.FC<{
           mesh.name = `sketchfab_${entry.system}_${partIndex}_${safeSlug}`;
         }
 
-        if (
+        if (!hra && (
           entry.system === 'integumentary' ||
           isIntegumentaryOuterShell(
             [readableName, hierarchyName],
             matName,
             entry.alignment.isFullBody ? meshNormHeight : 0
           )
-        ) {
+        )) {
           meshSystem = 'integumentary';
           if (entry.alignment.useSharedOrigin) {
             mesh.userData.system = 'integumentary';
@@ -1604,7 +1620,7 @@ const SketchfabSystemGlbContent: React.FC<{
         }
         spatialBounds.system = meshSystem;
 
-        const organGroupId = resolveOrganGroupId(
+        const organGroupId = hra ? mesh.userData.hraId as string : resolveOrganGroupId(
           mesh,
           clone,
           readableName || hierarchyName,
@@ -1620,13 +1636,13 @@ const SketchfabSystemGlbContent: React.FC<{
           }
         }
 
-        const isMaleOnly = isMaleOnlyMesh(mesh, spatialBounds);
-        const isFemaleOnly = isFemaleOnlyMesh(mesh);
+        const isMaleOnly = !hra && isMaleOnlyMesh(mesh, spatialBounds);
+        const isFemaleOnly = hra || isFemaleOnlyMesh(mesh);
         const isMaleBladder = /\burinary[\s_]+bladder\b/i.test(
           `${hierarchyName} ${organGroupId}`
         );
         const isPelvicGirdle =
-          Boolean(entry.alignment.useSharedOrigin) &&
+          !hra && Boolean(entry.alignment.useSharedOrigin) &&
           entry.system === 'skeletal' &&
           PELVIC_GIRDLE_REGEX.test(`${hierarchyName} ${organGroupId}`);
 
@@ -1779,6 +1795,7 @@ const SketchfabSystemGlbContent: React.FC<{
         meshes.push(mesh);
       }
 
+      for (const {mat} of matCache.values()) finishTissue(mat);
       return {
         alignedRoot: clone,
         normTransform: { position, scale },
@@ -1788,7 +1805,7 @@ const SketchfabSystemGlbContent: React.FC<{
         ],
         registeredMeshes: meshes,
       };
-    }, [gltf.scene, entry]);
+    }, [gltf.scene, entry, hra, view]);
 
   useEffect(() => {
     registeredMeshes.forEach((m) => registerSceneMesh(m, registry));
@@ -1841,7 +1858,7 @@ const SketchfabSystemGlbContent: React.FC<{
         : THREE.MathUtils.clamp(sysOpacity * skinDimFactor, 0.04, 1.0);
       const targetOpacity =
         !xrayGhostMode &&
-        biologicalSex === 'female' &&
+        !hra && biologicalSex === 'female' &&
         meshSystem === 'integumentary' &&
         Boolean(entry.alignment?.useSharedOrigin) &&
         hasInternalSystemsVisible
@@ -1951,7 +1968,7 @@ const SketchfabSystemGlbContent: React.FC<{
         : THREE.MathUtils.clamp(sysOpacity * skinDimFactor, 0.04, 1.0);
       const targetOpacity =
         !xrayGhostMode &&
-        biologicalSex === 'female' &&
+        !hra && biologicalSex === 'female' &&
         meshSystem === 'integumentary' &&
         Boolean(entry.alignment?.useSharedOrigin) &&
         hasInternalSystemsVisible
@@ -2583,6 +2600,24 @@ const MeshHighlightController: React.FC<{ nihCatalogTick: number }> = ({
  */
 const HOVER_RAYCAST_THROTTLE_MS = 55;
 
+// Pick the visible surface, including the back of a clipped organ. A faint
+// anatomical context layer should not intercept the structure being studied.
+function pickableHits(raycaster:THREE.Raycaster,objects:THREE.Mesh[],slicing:boolean){
+  const bvhRay=raycaster as THREE.Raycaster & {firstHitOnly?:boolean};
+  bvhRay.firstHitOnly=!slicing;
+  const hits=raycaster.intersectObjects(objects,false).filter(hit=>{
+    const mesh=hit.object as THREE.Mesh;
+    const mat=Array.isArray(mesh.material)?mesh.material[hit.face?.materialIndex??0]:mesh.material;
+    return mat && mat.visible && mat.opacity>0 &&
+      !mat.clippingPlanes?.some(plane=>plane.distanceToPoint(hit.point)<-1e-5);
+  });
+  const solid=hits.find(hit=>{
+    const mat=(hit.object as THREE.Mesh).material;
+    return (Array.isArray(mat)?mat[hit.face?.materialIndex??0]:mat)?.opacity>=.35;
+  });
+  return solid?[solid]:hits;
+}
+
 function isGeometryHoverReady(geom: THREE.BufferGeometry | undefined): boolean {
   if (!geom) return false;
   if ((geom as THREE.BufferGeometry & { boundsTree?: unknown }).boundsTree) {
@@ -2771,7 +2806,7 @@ const NativeCanvasClickPicker: React.FC = () => {
       ).firstHitOnly = true;
       raycaster.setFromCamera(ndcRef.current, camera);
 
-      const hits = raycaster.intersectObjects(hoverReadyMeshes, false);
+      const hits = pickableHits(raycaster,hoverReadyMeshes,state.slicing.enabled);
       if (hits.length === 0) {
         setCanvasCursor('auto');
         if (state.hoveredPart !== null) {
@@ -2866,7 +2901,7 @@ const NativeCanvasClickPicker: React.FC = () => {
         return;
       }
 
-      const hits = raycaster.intersectObjects(visibleMeshes, false);
+      const hits = pickableHits(raycaster,visibleMeshes,storeApi.getState().slicing.enabled);
       const now = performance.now();
 
       if (hits.length === 0) {
@@ -2928,6 +2963,8 @@ const NativeCanvasClickPicker: React.FC = () => {
 };
 
 export const AnatomicalModelManager: React.FC = () => {
+  const useReference=useAnatomyStore(nativeFemale);
+  const referenceView=useAnatomyStore(s=>s.femaleView);
   const registry = useSceneMeshRegistry();
   const biologicalSex = useAnatomyStore((s) => s.biologicalSex);
   const activeSystems = useAnatomyStore((s) => s.activeSystems);
@@ -2987,7 +3024,7 @@ export const AnatomicalModelManager: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(resolveAssetUrl('/models/zanatomy/manifest.json?v=zanatomy-v4'), {
+    fetch(resolveAssetUrl('/models/zanatomy/manifest.json?v=studio1'), {
       cache: 'no-store',
     })
       .then((res) => {
@@ -3074,8 +3111,8 @@ export const AnatomicalModelManager: React.FC = () => {
   // Automatically index live streamed/cached Z-Anatomy & NIH anatomical meshes into Omni-Search catalog
   // using pre-cached mesh metadata + O(1) sex flags so MALE <-> FEMALE switching takes < 1ms.
   const canMountFemaleZAnatomyOverlay =
-    activeAtlasPreset === 'zanatomy-full-body' ||
-    activeAtlasPreset === 'zanatomy-visceral';
+    !useReference && (activeAtlasPreset === 'zanatomy-full-body' ||
+    activeAtlasPreset === 'zanatomy-visceral');
   const showFemaleZAnatomyOrgans =
     biologicalSex === 'female' &&
     activeSystems.visceral &&
@@ -3149,6 +3186,9 @@ export const AnatomicalModelManager: React.FC = () => {
 
   // Strictly isolate Z-Anatomy coordinate space from NIH Visible Human coordinate space.
   const activeSketchfabModels = useMemo(() => {
+    if (useReference) return femaleLayers.filter(m => activeSystems[m.system] &&
+      (referenceView==='body' || (referenceView==='breast' ? m.system==='integumentary' :
+        ['visceral','skeletal','cardiovascular'].includes(m.system))));
     if (activeAtlasPreset === 'nih-visible-human') {
       return [];
     }
@@ -3172,7 +3212,7 @@ export const AnatomicalModelManager: React.FC = () => {
     }
     const fallback = sketchfabModels.find(canMountZAnatomyModel);
     return fallback ? [fallback] : [];
-  }, [activeAtlasPreset, activeSystems, sketchfabModels]);
+  }, [activeAtlasPreset, activeSystems, sketchfabModels, useReference, referenceView]);
 
   // Mount NIH Visible Human organs strictly in the standalone `nih-visible-human` preset.
   const displayedNihOrgans = useMemo(() => {

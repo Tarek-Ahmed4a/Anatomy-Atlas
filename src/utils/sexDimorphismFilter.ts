@@ -505,6 +505,7 @@ export function isPartVisibleForSex(
   part: AnatomicalPartInfo,
   biologicalSex: BiologicalSex
 ): boolean {
+  if (part.hraId) return biologicalSex === 'female';
   const combined = `${part.rawName} ${part.cleanName} ${part.latinName}`;
   if (biologicalSex === 'female') {
     if (isMaleOnlyText(combined)) return false;

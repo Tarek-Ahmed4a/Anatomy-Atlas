@@ -1,3 +1,4 @@
+import { nativeFemale, femaleScene, type FemaleView } from '../utils/femaleReference';
 import React, { createContext, useContext } from 'react';
 import { create, useStore, type StoreApi } from 'zustand';
 import { createStore } from 'zustand/vanilla';
@@ -91,6 +92,8 @@ export interface ActivePartLandmarkItem {
 }
 
 export interface AnatomyState {
+  femaleView: FemaleView;
+  setFemaleView: (view: FemaleView) => void;
   // Phase 1 state
   selectedMeshId: string | null;
   selectedAnatomicalName: string | null;
@@ -376,6 +379,11 @@ export function createAnatomyViewportStore(
   showLayerManager: false,
   mobileSheetSnap: 'half',
   biologicalSex: 'male',
+  femaleView:'body',
+  setFemaleView: view => {
+    cancelActiveMedicalFetch();
+    set(state=>femaleScene(view,state));
+  },
   modelSource: 'sketchfab-pack',
   showSketchfabModal: false,
   activeTab: 'master-atlas',
@@ -531,6 +539,14 @@ export function createAnatomyViewportStore(
 
   resetView: () => {
     cancelActiveMedicalFetch();
+    const current=get();
+    if(nativeFemale(current) && current.femaleView!=='body'){
+      const {cameraFocusPoint,cameraFocusRadius}=femaleScene(current.femaleView,current);
+      set({cameraFocusPoint,cameraFocusRadius,cameraFocusTrigger:current.cameraFocusTrigger+1,
+        selectedPart:null,selectedMeshId:null,selectedAnatomicalName:null,medicalProfile:null,
+        isLoadingMedicalData:false});
+      return;
+    }
     set((state) => ({
       selectedPart: null,
       selectedMeshId: null,
@@ -993,6 +1009,12 @@ export function createAnatomyViewportStore(
     cancelActiveMedicalFetch();
     set((state) => {
       if (state.biologicalSex === sex) return state;
+      if (!state.customGlbUrl && state.activeAtlasPreset==='zanatomy-full-body') {
+        if(sex==='female') return femaleScene('body',state);
+        return {...femaleScene('shared',state),biologicalSex:sex,
+          activeSystems:{...DEFAULT_ACTIVE_SYSTEMS},systemOpacity:{...DEFAULT_SYSTEM_OPACITY},
+          cameraTarget:[...DEFAULT_CAMERA_TARGET] as [number,number,number]};
+      }
       return {
         biologicalSex: sex,
         supplementalCatalogParts: state.supplementalCatalogParts,
@@ -1099,9 +1121,13 @@ export function createAnatomyViewportStore(
               };
 
       return {
+        ...(state.biologicalSex==='female' && preset==='zanatomy-full-body'
+          ? {femaleView:'body' as const} : {}),
         activeAtlasPreset: preset,
-        activeSystems: nextActiveSystems,
-        systemOpacity: nextSystemOpacity,
+        activeSystems: state.biologicalSex==='female' && preset==='zanatomy-full-body'
+          ? femaleScene('body',state).activeSystems! : nextActiveSystems,
+        systemOpacity: state.biologicalSex==='female' && preset==='zanatomy-full-body'
+          ? femaleScene('body',state).systemOpacity! : nextSystemOpacity,
         modelSource:
           preset === 'nih-visible-human' ? 'nih-hra' : 'sketchfab-pack',
         customGlbUrl: null,

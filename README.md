@@ -1,7 +1,11 @@
-# Anatomy Atlas 3D — Interactive Clinical Human Anatomy Platform
+# Anatomy Atlas 3D — Interactive Human Anatomy for Education
 # أطلس التشريح البشري ثلاثي الأبعاد — التحميل والتشغيل بضغطة واحدة
 
 ---
+
+> **تحديث النموذج الأنثوي** افتح Full body ثم Female واختر الحوض أو الثدي. التعديلات متاحة في الكود المصدري، وقد تكون ملفات التثبيت المنشورة أقدم من هذا التحديث.
+>
+> The [new female reference and study views](FEMALE_REFERENCE.md) are in source. Published installers may predate these changes.
 
 ## تحميل البرنامج بضغطة واحدة (بدون خبرة تقنية أو GitHub) | One-Click Download
 
@@ -22,11 +26,11 @@
 ## Key Features / المميزات الرئيسية
 
 1. **Tab 1 — `3D Master Atlas` (الأطلس الرئيسي ثلاثي الأبعاد)**
-   - **6 Complete Anatomical Systems:** Skeletal (`980` meshes), Muscular (`853` meshes), Visceral Organs (`301` meshes), Cardiovascular (`676` meshes), Nervous (`708` meshes), and Integumentary (`750` meshes) from Z-Anatomy plus **73 NIH Human Reference Atlas (HRA)** high-detail organs (`5,784` audited meshes total).
-   - **Biological Sex Dimorphism (`MALE ♂` / `FEMALE ♀`):** Strictly segregated reproductive and mammary anatomy with anatomical pose isolation and zero cross-dataset clipping.
-   - **Surgical Dissection & Real-Time Cross-Section Slicer:** Interactive Axial, Sagittal, and Coronal WebGL clipping planes, **Cohesive Macro-Unit Explode View**, mesh peeling/isolation, and BVH-accelerated sub-millimeter raycasting.
-   - **Clinical Relief GLSL Shader:** Real-time WebGL2 screen-space curvature and Fresnel relief shader (`src/utils/clinicalReliefShader.ts`) enhancing gyri/sulci, muscle striations, bone tuberosities, and vascular branching at 60 FPS.
-   - **Bilingual Inspector & Live References:** English, **IFAA Terminologia Anatomica (`TA98` / `TA2`)** Latin nomenclature, and **WHO Unified Medical Dictionary** Arabic (`العربية`) clinical documentation, paired with textbook knowledge and live `AR Wiki ↗`, `EN Wiki ↗`, and `TA98 / Wikidata ↗` links.
+   - Six Z-Anatomy layers with a shared skeleton, muscles, viscera, cardiovascular, nervous and integumentary anatomy.
+   - A separate [HRA female reference](FEMALE_REFERENCE.md) with 956 components and focused studies of the pelvis and breast. Skeleton and muscle coverage is partial.
+   - Interactive isolation, peeling, exploded views and axial, sagittal and coronal clipping planes.
+   - Smoothed surfaces, tissue-dependent roughness, camera-relative lighting and adaptive render resolution.
+   - English and Arabic inspection with linked notes for selected structures and explicit markers for missing TA98 codes.
 
 2. **Tab 2 — `Live 3D Explorer` (المستكشف ثلاثي الأبعاد المباشر)**
    - Unified catalog explorer across local Z-Anatomy, **NIH HRA & BodyParts3D**, **NIH 3D Biomedical Portal**, and **Sketchfab** medical assets.
@@ -39,13 +43,13 @@
 
 ## Clinical Accuracy Audit / التحقق والتدقيق التشريحي
 
-All `5,784` 3D meshes, laterality rules (`±X` Standard Anatomical Position), visceral peritoneal noise filters, cohesive explode clusters, sex-dimorphism boundaries, and `67` core clinical entries pass automated verification with **0 failures** (`TOTAL AUDIT FAILURES: 0`).
+The 67 core software checks pass. The strict audit still flags 1,558 mesh entries without a TA98 code. This is an educational atlas with partial terminology coverage. See [validation scope and limitations](MEDICAL_ACCURACY_AUDIT_REPORT.md).
 
-- Audit Script: [`scripts/medicalProfessorAudit.mjs`](./scripts/medicalProfessorAudit.mjs)
-- Full Bilingual Audit Report: [`MEDICAL_ACCURACY_AUDIT_REPORT.md`](./MEDICAL_ACCURACY_AUDIT_REPORT.md)
+لم تكتمل مراجعة كل الأكواد التشريحية. يعرض التطبيق حالة الرمز غير الموثّق بدلًا من اختراع كود له.
 
 ```bash
-npm run audit:medical
+npm run test:atlas
+npm run audit:medical -- --list-gaps
 ```
 
 ---
@@ -66,6 +70,8 @@ npm run dev
 # Reassemble split assets, typecheck, and build production bundle
 npm run typecheck
 npm run build
+npm run test:atlas
+# Strict coverage report currently exits nonzero
 npm run audit:medical
 
 # Build 1-click Windows installer into release/AnatomyAtlas3D-Setup.exe
@@ -97,7 +103,7 @@ Or open **Actions → Build & Publish Cross-Platform Releases → Run workflow**
 - **Z-Anatomy Open 3D Human Anatomy Atlas:** Licensed under [**CC BY-SA 4.0**](https://creativecommons.org/licenses/by-sa/4.0/) (Gauthier Kervyn & Z-Anatomy contributors).
 - **BodyParts3D (DBCLS — Database Center for Life Science):** Licensed under [**CC BY-SA 2.1 JP / CC BY-SA 4.0**](https://creativecommons.org/licenses/by-sa/4.0/).
 - **NIH Human Reference Atlas (HRA / HuBMAP CCF Reference Organs):** Licensed under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/).
-- **Terminology Standards:** IFAA *Terminologia Anatomica* (`TA98` / `TA2`) & WHO Unified Medical Dictionary (UMD Arabic).
+- [Female asset credits, changes, CC licenses and TA98 sources](FEMALE_REFERENCE.md)
 
 ---
 

@@ -1,0 +1,50 @@
+[
+  {
+    "system": "integumentary",
+    "fileName": "integumentary.glb",
+    "faceCount": 254534,
+    "vertexCount": 128996,
+    "meshCount": 20,
+    "sizeBytes": 915644
+  },
+  {
+    "system": "nervous",
+    "fileName": "nervous.glb",
+    "faceCount": 727825,
+    "vertexCount": 369522,
+    "meshCount": 362,
+    "sizeBytes": 3219676
+  },
+  {
+    "system": "muscular",
+    "fileName": "muscular.glb",
+    "faceCount": 25183,
+    "vertexCount": 12671,
+    "meshCount": 16,
+    "sizeBytes": 110460
+  },
+  {
+    "system": "visceral",
+    "fileName": "visceral.glb",
+    "faceCount": 838799,
+    "vertexCount": 429100,
+    "meshCount": 293,
+    "sizeBytes": 3423968
+  },
+  {
+    "system": "cardiovascular",
+    "fileName": "cardiovascular.glb",
+    "faceCount": 136378,
+    "vertexCount": 71447,
+    "meshCount": 124,
+    "sizeBytes": 662892
+  },
+  {
+    "system": "skeletal",
+    "fileName": "skeletal.glb",
+    "faceCount": 283414,
+    "vertexCount": 142685,
+    "meshCount": 141,
+    "sizeBytes": 1213796
+  }
+]

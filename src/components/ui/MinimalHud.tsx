@@ -1,3 +1,4 @@
+import { FemaleStudyBar } from './FemaleStudyBar';
 import React, { useEffect, useRef, useState } from 'react';
 import { type OfficialAtlasPresetId } from '../../store/useAnatomyStore';
 import { AnatomicalSearchBar } from './AnatomicalSearchBar';
@@ -252,6 +253,8 @@ export const MinimalHud: React.FC = () => {
     ATLAS_PRESET_OPTIONS.find((opt) => opt.id === activeAtlasPreset) ??
     ATLAS_PRESET_OPTIONS[0];
 
+  const study=useAnatomyStore(s=>s.biologicalSex==='female' && !s.customGlbUrl &&
+    s.activeAtlasPreset==='zanatomy-full-body'?s.femaleView:null);
   const activeSelectedPart = useAnatomyStore((s) => s.selectedPart);
   const isHoveringSelected = Boolean(
     hoveredPart &&
@@ -292,6 +295,12 @@ export const MinimalHud: React.FC = () => {
 
   return (
     <>
+      {activeTab==='master-atlas' && <FemaleStudyBar/>}
+      {showSurgicalLandmarks && !isNon3DTab && (
+        <p className="fixed z-30 bottom-16 left-1/2 -translate-x-1/2 rounded-lg border border-amber-200/20 bg-slate-950/95 px-3 py-1 text-[11px] text-amber-100 pointer-events-none text-center">
+          Estimated landmarks · مواقع تقريبية للتعليم
+        </p>
+      )}
       {/* Single Unified Top Header Bar (horizontally scrollable on mobile phones, zero squish/overflow) */}
       <header
         aria-label="Primary Studio Top Navigation"
@@ -345,7 +354,7 @@ export const MinimalHud: React.FC = () => {
                   </div>
                 </>
               ) : (
-                <div className="hidden md:flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#0a0a0c]/90 px-3 shadow-2xl backdrop-blur-md">
+                <div className="hidden xl:flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#0a0a0c]/90 px-3 shadow-2xl backdrop-blur-md">
                   <img
                     src="./icon.png"
                     alt="Anatomy Atlas 3D"
@@ -459,7 +468,7 @@ export const MinimalHud: React.FC = () => {
           role="tablist"
           aria-label="Workspace View Switcher"
           dir="ltr"
-          className="pointer-events-auto flex shrink-0 items-center gap-0.5 md:gap-1 rounded-full border border-white/10 bg-[#0a0a0c]/90 p-0.5 md:p-1 shadow-2xl backdrop-blur-md"
+          className="pointer-events-auto fixed top-[48px] left-1/2 -translate-x-1/2 md:static md:translate-x-0 flex shrink-0 items-center gap-0.5 md:gap-1 rounded-full border border-white/10 bg-[#0a0a0c]/90 p-0.5 md:p-1 shadow-2xl backdrop-blur-md"
         >
           {(
             [
@@ -500,8 +509,8 @@ export const MinimalHud: React.FC = () => {
                     : 'border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
                 )}
               >
-                <span className="md:hidden">{tab.mobileLabel}</span>
-                <span className="hidden md:inline">{tab.label}</span>
+                <span className="xl:hidden">{tab.mobileLabel}</span>
+                <span className="hidden xl:inline">{tab.label}</span>
               </button>
             );
           })}
@@ -518,7 +527,7 @@ export const MinimalHud: React.FC = () => {
       </header>
 
       {isNativeViewportActive && (
-      <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2 pt-14 md:p-4 md:pt-16">
+      <div className={cn('pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2 md:p-4 lg:pt-16',study?'pt-[192px] md:pt-[178px]':'pt-[90px] md:pt-16')}>
       {/* Floating Cursor Tooltip (Mouse Hover Only) */}
       {showFloatingTooltip && hoveredPart && (
         <div
@@ -563,14 +572,14 @@ export const MinimalHud: React.FC = () => {
             onClick={() => setMobileDockOpen((v) => !v)}
             aria-expanded={mobileDockOpen}
             className={cn(
-              'pointer-events-auto md:hidden flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[10.5px] font-medium backdrop-blur-md shadow-xl transition-colors active:scale-95',
+              'pointer-events-auto lg:hidden flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[10.5px] font-medium backdrop-blur-md shadow-xl transition-colors active:scale-95',
               mobileDockOpen || slicing.enabled || hasAnyDissectionActive
                 ? 'border-sky-400/50 bg-zinc-950/90 text-sky-200'
                 : 'border-white/15 bg-zinc-950/80 text-zinc-200'
             )}
           >
             <Scissors className="h-3 w-3 text-sky-400" />
-            <span>Dissect Tools</span>
+            <span>Dissect</span>
             <span aria-hidden="true" className="text-[9px] text-zinc-400">
               {mobileDockOpen ? '▴' : '▾'}
             </span>
@@ -580,7 +589,7 @@ export const MinimalHud: React.FC = () => {
           <div
             className={cn(
               'pointer-events-auto w-[215px] md:w-[276px] max-h-[60dvh] md:max-h-[calc(100dvh-152px)] overflow-y-auto touch-pan-y flex-col gap-2',
-              mobileDockOpen ? 'flex' : 'hidden md:flex'
+              mobileDockOpen ? 'flex' : 'hidden lg:flex'
             )}
           >
             {/* Surgical Dissection Bar */}
@@ -1088,9 +1097,11 @@ export const MinimalHud: React.FC = () => {
       <div className="flex justify-center pb-1 sm:pb-2">
         <nav
           aria-label="Anatomical Systems Control"
-          className="pointer-events-auto flex max-w-[calc(100vw-1rem)] flex-nowrap items-center justify-start md:justify-center gap-1 md:gap-1.5 overflow-x-auto no-scrollbar rounded-full border border-white/15 bg-zinc-950/80 px-1.5 py-1 md:p-1.5 backdrop-blur-md shadow-2xl"
+          className="pointer-events-auto flex max-w-[calc(100vw-1rem)] flex-nowrap items-center justify-start xl:justify-center gap-1 md:gap-1.5 overflow-x-auto no-scrollbar rounded-full border border-white/15 bg-zinc-950/80 px-1.5 py-1 md:p-1.5 backdrop-blur-md shadow-2xl"
         >
           {SYSTEM_DISPLAY_ORDER.map((systemId) => {
+            if(study==='pelvis'&&!['skeletal','visceral','cardiovascular'].includes(systemId))return null;
+            if(study==='breast'&&systemId!=='integumentary')return null;
             const sys = ANATOMICAL_SYSTEMS[systemId];
             const isActive = activeSystems[systemId];
             const opacityVal = systemOpacity[systemId];
@@ -1120,9 +1131,9 @@ export const MinimalHud: React.FC = () => {
                   }}
                 />
                 <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden md:inline">{sys.label}</span>
-                <span className="md:hidden font-mono text-[10px] tracking-wider">
-                  {sys.shortLabel}
+                <span className="hidden lg:inline">{study==='breast'?'Mammary anatomy':sys.label}</span>
+                <span className="lg:hidden font-mono text-[10px] tracking-wider">
+                  {study==='breast'?'Breast':sys.shortLabel}
                 </span>
               </button>
             );

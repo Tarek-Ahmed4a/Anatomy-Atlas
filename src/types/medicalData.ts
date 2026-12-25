@@ -1,6 +1,8 @@
 import type { AnatomicalSystem, BiologicalSex } from '../store/useAnatomyStore';
 
 export type MedicalDataSource =
+  | 'structure-note'
+  | 'model-label'
   | 'textbook-primary'
   | 'live-api'
   | 'cached'
@@ -9,6 +11,7 @@ export type AnatomicalSexRelevance = BiologicalSex | 'both';
 
 export interface AnatomicalClinicalProfile {
   id: string;
+  referenceUrl?: string;
   cleanNameEn: string;
   cleanNameAr: string;
   latinName: string;

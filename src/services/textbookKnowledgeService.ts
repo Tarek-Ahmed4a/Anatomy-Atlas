@@ -81,7 +81,7 @@ export function resolveTextbookEntry(
     const lower = input.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     const norm = normalizeLookupKey(input);
     const noLeftRight = lower.replace(/^(?:left|right)\s+|\s+(?:left|right)$/g, '').trim();
-    const withoutOf = norm.replace(/\s+of\s+.*$/i, '').trim();
+
 
     for (const c of [
       norm,
@@ -90,7 +90,7 @@ export function resolveTextbookEntry(
       norm.replace(/\s+muscle$/i, '').trim(),
       `${norm} muscle`,
       norm.endsWith('s') && norm.length > 4 ? norm.slice(0, -1) : '',
-      withoutOf,
+
     ]) {
       if (c && c.length >= 3 && !candidates.includes(c)) {
         candidates.push(c);
@@ -101,36 +101,13 @@ export function resolveTextbookEntry(
   pushVariants(rawOrCleanName);
   pushVariants(latinName);
 
-  // Also try parent phrase before " & " or " (" if composite spatial label
-  if (rawOrCleanName.includes('&')) {
-    const firstPart = rawOrCleanName.split('&')[0].trim();
-    pushVariants(firstPart);
-  }
-  if (rawOrCleanName.includes(',')) {
-    const firstPart = rawOrCleanName.split(',')[0].trim();
-    pushVariants(firstPart);
-  }
-
   let matched: TextbookEntryRecord | null = null;
   for (const cand of candidates) {
     const hit = resolveKeyExact(cand);
-    if (hit) {
+    if (hit && (!systemHint || hit.system===systemHint) &&
+      candidates.includes(normalizeLookupKey(hit.canonicalNameEn))) {
       matched = hit;
       break;
-    }
-  }
-
-  // Fallback token-level search across remaining words (e.g. "Proximal phalanx of third finger of foot" -> "phalanx" / "phalanges")
-  if (!matched && candidates.length > 0) {
-    const words = candidates[0]
-      .split(/\s+/)
-      .filter((w) => w.length >= 5 && !/^(right|left|upper|lower|region|system|muscle|structure|human)$/.test(w));
-    for (const w of words) {
-      const hit = resolveKeyExact(w) || (w.endsWith('s') ? resolveKeyExact(w.slice(0, -1)) : null);
-      if (hit && (!systemHint || hit.system === systemHint)) {
-        matched = hit;
-        break;
-      }
     }
   }
 

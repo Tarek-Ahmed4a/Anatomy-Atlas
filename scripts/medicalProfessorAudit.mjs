@@ -345,6 +345,9 @@ const LEGITIMATE_ROOT_TA98_CODES = new Set([
   'A13.0.00.001',
   'A14.0.00.001',
   'A16.0.00.001',
+  'A16.0.00.016', // Capilli
+  'A16.0.00.022', // Pubes
+  'A16.0.00.002', // Cutis (skin), a specific TA98 entry
 ]);
 
 const CORE_60_STRUCTURES = [
@@ -1202,6 +1205,16 @@ async function runAudit() {
     console.log(`P4 Core ${results.pillar4.totalCoreChecked} structures failures:`, results.pillar4.coreFailures.length);
     if (results.pillar4.coreFailures.length > 0) {
       console.log('  Core failures details:', JSON.stringify(results.pillar4.coreFailures, null, 2));
+    }
+    const gaps = results.pillar4.realMeshFallbackSamples;
+    const unlinked = gaps.filter(record => !record.ta98Code);
+    console.log('P4 Missing TA98 entries by layer:', Object.fromEntries(
+      [...new Set(unlinked.map(record => record.system))].map(system =>
+        [system, unlinked.filter(record => record.system === system).length])
+    ));
+    console.log('P4 Missing TA98 total:', unlinked.length);
+    if (process.argv.includes('--list-gaps')) {
+      console.log('P4 Review list:', JSON.stringify(gaps));
     }
     console.log('P4 Z-Anatomy exhaustive baseline failures:', results.pillar4.realMeshFallbackSamples.length);
     if (results.pillar4.realMeshFallbackSamples.length > 0) {

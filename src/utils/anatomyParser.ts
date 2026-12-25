@@ -1,3 +1,5 @@
+import { atlasTerm } from '../data/termLookup';
+import { muscleRecord } from '../data/structureNotes';
 import * as THREE from 'three';
 import { CALIBRATION_RIG_STRUCTURES } from '../config/anatomicalSystems';
 import type { AnatomicalSystem } from '../store/useAnatomyStore';
@@ -24,6 +26,7 @@ export interface AnatomicalLandmarkMeta {
 }
 
 export interface AnatomicalPartInfo {
+  hraId?: string;
   meshUuid: string;
   rawName: string;
   cleanName: string;
@@ -891,23 +894,6 @@ function inferSystemFromName(
   return 'visceral';
 }
 
-function buildFallbackTa98(system: AnatomicalSystem, cleanName: string): string {
-  const prefixMap: Record<AnatomicalSystem, string> = {
-    integumentary: 'A16',
-    skeletal: 'A02',
-    muscular: 'A04',
-    visceral: 'A05',
-    cardiovascular: 'A12',
-    nervous: 'A14',
-  };
-  let hash = 0;
-  for (let i = 0; i < cleanName.length; i++) {
-    hash = (hash * 31 + cleanName.charCodeAt(i)) % 999;
-  }
-  const padded = String(hash).padStart(3, '0');
-  return `${prefixMap[system]}.0.00.${padded}`;
-}
-
 function resolveAnatomicalMeshObject(mesh: THREE.Mesh): THREE.Mesh {
   let current: THREE.Object3D | null = mesh;
   while (current) {
@@ -1025,6 +1011,7 @@ function formatCleanDisplayName(rawName: string): {
     .replace(/\s+/g, ' ')
     .trim();
 
+  prefixless = prefixless.replace(/(phalanx of (?:first|second|third|fourth|fifth)) finger of foot/i,'$1 toe');
   const cleanName = toTitleCase(prefixless || stripped || 'Anatomical Structure');
   const baseLookupKey = stripLateralityTokens(prefixless).toLowerCase();
   return { stripped, prefixless, cleanName, baseLookupKey };
@@ -1070,7 +1057,7 @@ function buildAnatomicalBaseMetadata(
       latinName: resolved.latinName,
       laterality: resolved.laterality,
       system: resolved.system,
-      ta98Code: resolved.ta98Code,
+      ta98Code: '', // spatial estimates are not nomenclature assignments
     };
   }
 
@@ -1091,7 +1078,8 @@ function buildAnatomicalBaseMetadata(
     CALIBRATION_RIG_STRUCTURES[rawName] ?? CALIBRATION_RIG_STRUCTURES[stripped];
   const termEntry =
     TERMINOLOGY_MAP[cleanName.toLowerCase()] ??
-    TERMINOLOGY_MAP[baseLookupKey];
+    TERMINOLOGY_MAP[baseLookupKey] ??
+    TERMINOLOGY_MAP[baseLookupKey.replace(/\s+muscle$/, '')];
 
   const system: AnatomicalSystem =
     systemOverride ??
@@ -1099,7 +1087,8 @@ function buildAnatomicalBaseMetadata(
     termEntry?.system ??
     inferSystemFromName(rawName, baseLookupKey, parentContextHint);
 
-  let latinName = termEntry?.latinName ?? cleanName;
+  const term=atlasTerm(cleanName,undefined,system);
+  let latinName = term?.latin || termEntry?.latinName || cleanName;
   if (termEntry?.latinName) {
     if (
       laterality === 'Left' &&
@@ -1117,9 +1106,10 @@ function buildAnatomicalBaseMetadata(
   }
 
   const ta98Code =
-    rigMeta?.ta98Code ||
+    (system === 'muscular' && muscleRecord(cleanName)?.code) ||
+    term?.code || rigMeta?.ta98Code ||
     termEntry?.ta98Code ||
-    buildFallbackTa98(system, cleanName);
+    '';
 
   return {
     rawName,
@@ -1230,6 +1220,16 @@ export function parseAnatomicalMesh(
     centerVec = { x: fallbackPos.x, y: fallbackPos.y, z: fallbackPos.z };
   }
 
+  if (mesh.userData.__nativeFemale) {
+    const name:string=mesh.userData.hraLabel;
+    const term=atlasTerm(name,mesh.userData.hraId,userDataSystem);
+    const side = /\bleft\b/i.test(name)?'Left':/\bright\b/i.test(name)?'Right':'Median / Unpaired';
+    return {meshUuid:mesh.uuid,hraId:mesh.userData.hraId, rawName:mesh.name,
+      cleanName:name, latinName:term?.latin||'', laterality:side,system:userDataSystem!,
+      ta98Code:term?.code||'', organGroupId:mesh.userData.organGroupId,
+      worldCenter:[centerVec.x,centerVec.y,centerVec.z],
+      boundingRadius:box.getBoundingSphere(sphere).radius};
+  }
   const normalizedY =
     isInStandingWorldScene(mesh) || centerVec.y > 1.05 || centerVec.y < -1.05
       ? (centerVec.y - 0.9) / 0.9

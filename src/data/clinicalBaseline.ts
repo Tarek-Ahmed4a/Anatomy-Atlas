@@ -1,3 +1,4 @@
+import { structureNote, muscleRecord } from './structureNotes';
 import type { AnatomicalSystem } from '../store/useAnatomyStore';
 import { resolveTextbookEntry } from '../services/textbookKnowledgeService';
 import type { AnatomicalClinicalProfile } from '../types/medicalData';
@@ -4335,118 +4336,21 @@ const BASELINE_DICTIONARY: Record<string, BaselineEntry> = {
   },
 };
 
-const ENTRY_ALIASES: Record<string, string> = {
-  'skin epidermis': 'skin',
-  cutis: 'skin',
-  aorta: 'aorta',
-  'ascending aorta': 'aorta',
-  'descending aorta': 'aorta',
-  'thoracic aorta': 'aorta',
-  'abdominal aorta': 'aorta',
-  tibia: 'tibia fibula',
-  'prostate gland': 'prostate gland',
-  prostate: 'prostate gland',
-  testis: 'testes',
-  testicles: 'testes',
-  'large intestine': 'large intestine colon',
-  colon: 'large intestine colon',
-  ovaries: 'ovary',
-  'uterine tubes': 'fallopian tubes',
-  'ribs 1 12': 'ribs',
-  'ribs left 1 12': 'ribs',
-  'ribs right 1 12': 'ribs',
-  'vagus nerve cn x': 'vagus nerve',
-  mesencephalon: 'midbrain',
-  'corpus amygdaloideum': 'amygdala',
-  'cerebral cortex nerves': 'brain',
-  'lumbar plexus': 'lumbar sacral plexus',
-  'sacral plexus': 'lumbar sacral plexus',
-  'iliac vessels': 'common iliac vessels',
-  'femoral arteries': 'femoral vessels',
-  'brachial artery': 'brachial vessels',
-  'femoral artery': 'femoral vessels',
-  'subclavian artery': 'subclavian vessels',
-  'carotid artery': 'carotid arteries',
-  'jugular vein': 'jugular veins',
-  'triceps surae': 'gastrocnemius soleus',
-  gastrocnemius: 'gastrocnemius soleus',
-  soleus: 'soleus',
-  quadriceps: 'quadriceps rectus femoris',
-  'quadriceps femoris': 'quadriceps rectus femoris',
-  'vastus intermedius': 'quadriceps rectus femoris',
-  hamstrings: 'biceps femoris hamstrings',
-  'biceps femoris': 'biceps femoris hamstrings',
-  iliacus: 'iliopsoas',
-  'psoas major': 'iliopsoas',
-  'psoas minor': 'iliopsoas',
-  'adductor brevis': 'adductor longus',
-  'gluteus minimus': 'gluteus medius',
-  'teres minor': 'infraspinatus',
-  'rhomboid minor': 'rhomboid major',
-  coracobrachialis: 'biceps brachii',
-  popliteus: 'tibialis anterior',
-  'fibularis brevis': 'fibularis longus',
-  'peroneus longus': 'fibularis longus',
-  'peroneus brevis': 'fibularis longus',
-  brachioradialis: 'brachioradialis',
-  'radius ulna': 'radius',
-  'rib cage': 'thoracic cage',
-  skull: 'cranium',
-  encephalon: 'brain',
-  hepar: 'liver',
-  gaster: 'stomach',
-  cor: 'heart',
-  sacrum: 'sacrum coccyx',
-  coccyx: 'sacrum coccyx',
-  triceps: 'triceps brachii',
-  bronchus: 'trachea',
-  'main bronchus': 'trachea',
-  'renal pelvis': 'kidneys',
-  'tibial nerve': 'tibial fibular nerves',
-  'common fibular nerve': 'tibial fibular nerves',
-  'common peroneal nerve': 'tibial fibular nerves',
-  'pulmonary artery': 'pulmonary trunk',
-  'hepatic portal vein': 'portal vein',
-  'cervical vertebra': 'cervical vertebrae',
-  'thoracic vertebra': 'thoracic vertebrae',
-  'lumbar vertebra': 'lumbar vertebrae',
-  metacarpal: 'carpals metacarpals phalanges',
-  'metacarpal bone': 'carpals metacarpals phalanges',
-  'carpal bone': 'carpals metacarpals phalanges',
-  'phalanx of finger': 'carpals metacarpals phalanges',
-  'phalanx of thumb': 'carpals metacarpals phalanges',
-  metatarsal: 'tarsals metatarsals phalanges',
-  'metatarsal bone': 'tarsals metatarsals phalanges',
-  'tarsal bone': 'tarsals metatarsals phalanges',
-  'phalanx of toe': 'tarsals metatarsals phalanges',
-  'phalanx of great toe': 'tarsals metatarsals phalanges',
-  'medial cuneiform': 'tarsals metatarsals phalanges',
-  'intermediate cuneiform': 'tarsals metatarsals phalanges',
-  'lateral cuneiform': 'tarsals metatarsals phalanges',
-  'bicuspid valve': 'mitral valve',
-  'left atrioventricular valve': 'mitral valve',
-  'right atrioventricular valve': 'tricuspid valve',
-  'pulmonary semilunar valve': 'pulmonary valve',
-  'aortic semilunar valve': 'aortic valve',
-  'papillary muscle': 'papillary muscles',
-  'anterior papillary muscle': 'papillary muscles',
-  'posterior papillary muscle': 'papillary muscles',
-  'septal papillary muscle': 'papillary muscles',
-  'trabeculae carneae': 'right ventricle',
-  'moderator band': 'right ventricle',
-  'conus arteriosus': 'right ventricle',
-  'right auricle': 'right atrium',
-  'left auricle': 'left atrium',
-  'cardiac ventricle': 'right ventricle',
-  'ventricular septum': 'interventricular septum',
-  'atrial septum': 'interatrial septum',
-  'cerebral hemisphere': 'cerebral cortex',
-  'precentral gyrus': 'frontal lobe',
-  'postcentral gyrus': 'parietal lobe',
-  'broca area': 'frontal lobe',
-  'wernicke area': 'temporal lobe',
-  'insular lobe': 'insular cortex',
-  insula: 'insular cortex',
+// Synonyms only. Relationships such as innervation, membership or proximity
+// do not license copying an adjacent structure's identity or clinical fields.
+const ENTRY_ALIASES: Record<string,string> = {
+  cutis:'skin', prostate:'prostate gland', testis:'testes', testicles:'testes',
+  'large intestine':'large intestine colon', ovaries:'ovary',
+  'uterine tubes':'fallopian tubes','uterine tube':'fallopian tubes',
+  'fallopian tube':'fallopian tubes','vagus nerve cn x':'vagus nerve',
+  mesencephalon:'midbrain','corpus amygdaloideum':'amygdala',
+  'peroneus longus':'fibularis longus','peroneus brevis':'fibularis brevis',
+  'rib cage':'thoracic cage',skull:'cranium',encephalon:'brain',hepar:'liver',gaster:'stomach',cor:'heart',
+  'hepatic portal vein':'portal vein','bicuspid valve':'mitral valve',
+  'left atrioventricular valve':'mitral valve','right atrioventricular valve':'tricuspid valve',
+  'pulmonary semilunar valve':'pulmonary valve','aortic semilunar valve':'aortic valve',
+  'ventricular septum':'interventricular septum','atrial septum':'interatrial septum',
+  'insular lobe':'insular cortex',insula:'insular cortex',
 };
 
 const SYSTEM_ARABIC_NAMES: Record<AnatomicalSystem, string> = {
@@ -4457,13 +4361,6 @@ const SYSTEM_ARABIC_NAMES: Record<AnatomicalSystem, string> = {
   cardiovascular: 'الجهاز القلبي الوعائي',
   nervous: 'الجهاز العصبي',
 };
-
-const LEGITIMATE_ROOT_TA98_CODES = new Set([
-  'A12.0.00.001',
-  'A13.0.00.001',
-  'A14.0.00.001',
-  'A16.0.00.001',
-]);
 
 export function cleanTextbookArtifactText(text?: string | null): string {
   if (!text) return '';
@@ -4527,353 +4424,6 @@ function pickCleanTextbookField(
     return cleaned;
   }
   return fallbackVal;
-}
-
-function pickResolvedTa98Code(
-  partCode?: string,
-  entryCode?: string
-): string {
-  const isFallbackHash =
-    !partCode ||
-    partCode === 'TA98 Pending' ||
-    (/\.0\.00\.\d{3}$/.test(partCode) && !LEGITIMATE_ROOT_TA98_CODES.has(partCode));
-  if (!isFallbackHash && partCode) {
-    return partCode;
-  }
-  return entryCode || partCode || 'TA98 Pending';
-}
-
-interface RegionalClinicalGuidance {
-  regionEn: string;
-  regionAr: string;
-  arterial: string;
-  venous: string;
-  innervation: string;
-  functionEn: string;
-  functionAr: string;
-  clinicalNotesEn: string;
-  clinicalNotesAr: string;
-}
-
-const REGIONAL_CLINICAL_GUIDANCE_RULES: Array<{
-  pattern: RegExp;
-  systems?: AnatomicalSystem[];
-  guidance: (cleanNameEn: string) => RegionalClinicalGuidance;
-}> = [
-  {
-    pattern: /\b(?:incisor|canine|premolar|molar|tooth|teeth|gingiva|alveolar|enamel|dentin|pulp|periodont)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Stomatognathic Apparatus (Maxilla / Mandible)',
-      regionAr: 'الجهاز الماضغ (الفك العلوي والسفلي)',
-      arterial: 'Superior and inferior alveolar arteries (branches of maxillary artery)',
-      venous: 'Alveolar veins -> Pterygoid venous plexus -> Retromandibular vein',
-      innervation: 'Superior alveolar nerves (CN V2 maxillary) & Inferior alveolar nerve (CN V3 mandibular)',
-      functionEn: `${n} participates directly in mastication (incision, tearing, or occlusal grinding), phonetic articulation, and vertical facial dimension.`,
-      functionAr: `تؤدي بنية ${n} دوراً مباشراً في المضغ وتقطيع أو طحن الطعام والنطق ودعم القوس السنية.`,
-      clinicalNotesEn: 'Mandibular third molars lie adjacent to the inferior alveolar canal and lingual nerve; maxillary molar roots closely border the maxillary sinus floor.',
-      clinicalNotesAr: 'تجاور جذور الأرحاء السفلية القناة السنخية السفلية والعصب اللساني، بينما تقترب الأرحاء العلوية من أرضية الجيب الفكي.',
-    }),
-  },
-  {
-    pattern: /\b(?:eyelash|eyebrow|palpebr|conjunctiv|cornea|lacrimal|orbit|sclera)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Orbital & Periorbital Region',
-      regionAr: 'الناحية الحجاجية وحول العين',
-      arterial: 'Ophthalmic, lacrimal, supraorbital & angular (facial) arteries',
-      venous: 'Superior & inferior ophthalmic veins -> Cavernous sinus & facial vein',
-      innervation: 'Ophthalmic division of trigeminal nerve (CN V1 sensory); Facial nerve (CN VII motor to orbicularis)',
-      functionEn: `${n} forms part of the protective adnexal apparatus shielding the ocular surface from particulate debris, desiccation, and excessive glare.`,
-      functionAr: `تشكّل بنية ${n} جزءاً من الملحقات الواقية للعين لحماية القرنية والملتحمة من الأجسام الغريبة والجفاف.`,
-      clinicalNotesEn: 'Danger triangle periorbital veins communicate valvelessly with the cavernous sinus via the superior ophthalmic vein.',
-      clinicalNotesAr: 'تتصل أوردة حول الحجاج بدون صمامات بالجيب الكهفي القحفي عبر الوريد العيني العلوي.',
-    }),
-  },
-  {
-    pattern: /\b(?:vertebra|cervical|thoracic|lumbar|sacral|coccy|atlas|axis|pedicle|lamina|spinous|transverse process|intervertebr|ligamentum flavum|longitudinal ligament)[a-z]*\b/i,
-    systems: ['skeletal', 'muscular'],
-    guidance: (n) => ({
-      regionEn: 'Axial Vertebral Column',
-      regionAr: 'العمود الفقري المحوري',
-      arterial: 'Segmental spinal branches of vertebral, posterior intercostal, lumbar & lateral sacral arteries',
-      venous: 'Internal & external vertebral venous plexuses (Batson plexus) -> Azygos & lumbar veins',
-      innervation: 'Sinuvertebral (recurrent meningeal) nerves & posterior rami of adjacent spinal nerves',
-      functionEn: `${n} transmits axial compressive loads while safeguarding the spinal cord, nerve roots, and vertebral vasculature during spinal flexion, extension, and rotation.`,
-      functionAr: `تساهم بنية ${n} في نقل الأحمال المحورية وحماية الحبل الشوكي وجذور الأعصاب مع السماح بحركة الجذع.`,
-      clinicalNotesEn: 'Batson valveless vertebral venous plexus permits retrograde pelvic/thoracic metastatic spread; ligamentum flavum is pierced during lumbar puncture.',
-      clinicalNotesAr: 'تفتقر ضفيرة باتسون الوريدية الفقرية للصمامات مما يسمح بالانتشار الوريدي الراجع نحو الفقرات.',
-    }),
-  },
-  {
-    pattern: /\b(?:rib|costal|stern|manubrium|xiphoid|intercostal|costochondral|costovertebral|subcostal)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Thoracic Cage & Chest Wall',
-      regionAr: 'القفص الصدري وجدار الصدر',
-      arterial: 'Posterior intercostal arteries (thoracic aorta) & anterior intercostal branches (internal thoracic artery)',
-      venous: 'Posterior intercostal veins -> Azygos/hemiazygos system; anterior intercostal veins -> Internal thoracic vein',
-      innervation: 'Intercostal nerves (T1–T11 ventral rami) & subcostal nerve (T12)',
-      functionEn: `${n} expands and recoils the thoracic cage through pump-handle and bucket-handle kinematics while protecting intrathoracic cardiopulmonary viscera.`,
-      functionAr: `تشارك بنية ${n} في ميكانيكية الشهيق والزفير الصدري وحماية القلب والرئتين والأوعية الكبرى.`,
-      clinicalNotesEn: 'The VAN neurovascular bundle (Vein-Artery-Nerve) runs along the inferior costal groove; needle thoracostomy traverses just above the rib margin.',
-      clinicalNotesAr: 'تسير الحزمة الوعائية العصبية (وريد-شريان-عصب) في الثلم الضلعي السفلي، لذا يُجرى البزل فوق الحافة العلوية للضلع.',
-    }),
-  },
-  {
-    pattern: /\b(?:carpal|scaphoid|lunate|triquetr|pisiform|trapezium|trapezoid|capitate|hamate|metacarp|finger|thumb|pollicis|indicis|manus|palmar|thenar|hypothenar|lumbrical|pronator|supinator|brachioradial|flexor retinaculum|extensor retinaculum|flexor carpi|extensor carpi)[a-z]*\b|\b(?:flexor|extensor)\s+digitorum(?:\s+(?:superficialis|profundus))?\b/i,
-    guidance: (n) => ({
-      regionEn: 'Forearm, Wrist & Hand Complex',
-      regionAr: 'الساعد والرسغ واليد',
-      arterial: 'Radial & ulnar arteries -> Superficial/deep palmar & dorsal carpal arterial arches',
-      venous: 'Radial/ulnar venae comitantes & superficial cephalic/basilic venous networks',
-      innervation: 'Median (C6–T1), Ulnar (C8–T1) & Radial/Posterior interosseous (C6–C8) nerves',
-      functionEn: `${n} coordinates fine manual dexterity, precision pinch, power grasp, and radiocarpal/radioulnar load transfer across the upper extremity.`,
-      functionAr: `تُسهم بنية ${n} في القبض الدقيق وحركات الأصابع والرسغ ونقل القوة عبر الطرف العلوي.`,
-      clinicalNotesEn: 'Scaphoid waist fractures jeopardize retrograde distal-to-proximal blood flow causing nonunion/AVN; carpal tunnel median compression impairs thenar opposition.',
-      clinicalNotesAr: 'كسور عظم القاربي تعرضه للنخر اللاوعائي بسبب التروية الرجعية، وانضغاط العصب الناصف يسبب متلازمة النفق الرسغي.',
-    }),
-  },
-  {
-    pattern: /\b(?:glenohumeral|acromioclavicular|coracoacromial|coracoclavicular|coracoid|acromion|supraspin|infraspin|subscapular|teres|deltoid|biceps brach|triceps brach|humer|axill|subacromial|clavic|scapul)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Pectoral Girdle, Shoulder & Arm',
-      regionAr: 'الحزام الكتفي والكتف والعضد',
-      arterial: 'Subclavian/axillary branches (thoracoacromial, subscapular, circumflex humeral) & profunda brachii artery',
-      venous: 'Axillary, subclavian, cephalic & basilic veins',
-      innervation: 'Supraclavicular cords & terminal branches of the brachial plexus (C5–T1)',
-      functionEn: `${n} integrates multi-planar glenohumeral/scapulothoracic mobility with dynamic humeral head centralization in the shallow glenoid fossa.`,
-      functionAr: `تُسهم بنية ${n} في تحريك وتثبيت المفصل الحقاني العضدي وحزام الكتف خلال المدى الحركي الواسع للذراع.`,
-      clinicalNotesEn: 'Surgical humeral neck trauma endangers the axillary nerve and posterior circumflex humeral artery; radial groove fractures threaten the radial nerve.',
-      clinicalNotesAr: 'كسور العنق الجراحي للعضد تهدد العصب الإبطي بينما تهدد كسور الثلم الحلزوني العصب الكعبري.',
-    }),
-  },
-  {
-    pattern: /\b(?:tarsal|calcane|talus|navicular|cuboid|cuneiform|metatars|toe|halluc|pedis|plantar|ankle|subtalar|talocrural|fibular|tibial|gastrocnem|soleus|poplite|crural|achilles)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Leg, Ankle & Foot Complex',
-      regionAr: 'الساق والكاحل والقدم',
-      arterial: 'Anterior tibial, posterior tibial, fibular (peroneal) & dorsalis pedis -> Medial/lateral plantar arches',
-      venous: 'Deep tibial/fibular venae comitantes & superficial great/small saphenous venous arches',
-      innervation: 'Tibial nerve (medial/lateral plantar, S1–S3) & deep/superficial fibular nerves (L4–S1)',
-      functionEn: `${n} stabilizes the ankle mortise, supports the longitudinal and transverse pedal arches, and propels bipedal gait push-off.`,
-      functionAr: `تدعم بنية ${n} استقرار الكاحل وأقواس القدم الطولية والعرضية وتؤمن الدفع الحركي أثناء المشي والوقوف.`,
-      clinicalNotesEn: 'Lisfranc (tarsometatarsal) instability, fifth metatarsal Jones fracture avascular zones, and ankle inversion sprains (ATFL) are critical pedal clinical considerations.',
-      clinicalNotesAr: 'يعد مفصل ليسفرانك وأوتار الكاحل الوحشية والقاعدة الدانية للمشط الخامس من أبرز النقاط السريرية في إصابات القدم.',
-    }),
-  },
-  {
-    pattern: /\b(?:ilium|ischium|pubis|pubic|pelv|acetabul|sacroiliac|sacrotuberous|sacrospinous|obturator|glute|piriform|gemellus|quadratus femoris|perine|levator ani|coccygeus|inguinal|iliofemoral|pubofemoral|ischiofemoral)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Pelvic Girdle, Hip & Perineum',
-      regionAr: 'الحوض والورك والعجان',
-      arterial: 'Internal iliac (superior/inferior gluteal, obturator, internal pudendal) & medial/lateral femoral circumflex arteries',
-      venous: 'Internal & external iliac venous plexuses -> Common iliac vein -> IVC',
-      innervation: 'Lumbar & sacral plexuses (L4–S4: gluteal, obturator, pudendal & nerve to quadratus femoris/obturator internus)',
-      functionEn: `${n} transfers upper-body loads across the sacroiliac-acetabular arch while supporting pelvic floor viscera and hip joint stability.`,
-      functionAr: `تؤمّن بنية ${n} نقل وزن الجذع إلى الطرفين السفليين ودعم أحشاء الحوض وتثبيت مفصل الورك.`,
-      clinicalNotesEn: 'Sacral plexus and internal iliac vessels lie closely on the posterior pelvic wall; medial femoral circumflex vessels are crucial for femoral head viability.',
-      clinicalNotesAr: 'تجاور الضفيرة العجزية والأوعية الحرقفية الباطنة الجدار الحوضي الخلفي، كما تغذي الأوعية المنعطفة الفخذية رأس الفخذ.',
-    }),
-  },
-  {
-    pattern: /\b(?:femur|femoral|patella|knee|meniscus|cruciate|quadricep|vastus|rectus femoris|sartorius|gracilis|pectineus|adductor|hamstring|semitendinos|semimembranos|iliotibial)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Thigh & Knee Complex',
-      regionAr: 'الفخذ ومفصل الركبة',
-      arterial: 'Femoral, profunda femoris (perforating/circumflex) & genicular anastomotic branches',
-      venous: 'Femoral, profunda femoris, popliteal & great saphenous veins',
-      innervation: 'Femoral nerve (L2–L4 anterior), Obturator nerve (L2–L4 medial) & Sciatic nerve (L4–S3 posterior)',
-      functionEn: `${n} governs weight-bearing locomotion, multi-planar knee stability, and hip propulsion across the anterior, medial, or posterior femoral compartments.`,
-      functionAr: `تساهم بنية ${n} في حركات الفخذ والركبة ونقل الأحمال الحركية في الطرف السفلي.`,
-      clinicalNotesEn: 'Check femoral canal/adductor hiatus neurovascular passage and meniscal-cruciate integrity ("Unhappy Triad": ACL, MCL, medial meniscus).',
-      clinicalNotesAr: 'ترتبط سريرياً بقناة هانتر الممرّ للأوعية الفخذية وسلامة الأربطة الصليبية والغضاريف الهلالية.',
-    }),
-  },
-  {
-    pattern: /\b(?:cranial|skull|cranium|frontal|parietal|occipital|temporal|sphenoid|ethmoid|maxilla|mandib|zygomat|nasal|lacrimal|vomer|hyoid|tmj|temporomandibular|masseter|pterygo|buccin|orbicular|platysma|sternocleidomastoid|scalen|suprahyoid|infrahyoid)[a-z]*\b/i,
-    guidance: (n) => ({
-      regionEn: 'Cranium, Face & Cervical Region',
-      regionAr: 'القحف والوجه والعنق',
-      arterial: 'External/internal carotid, maxillary, facial, lingual & vertebral arterial branches',
-      venous: 'Facial, retromandibular, external/internal jugular veins & dural venous sinuses',
-      innervation: 'Cranial nerves (CN V trigeminal, CN VII facial, CN XI spinal accessory) & upper cervical plexus (C1–C4)',
-      functionEn: `${n} provides craniofacial structural scaffolding, airway/mastication mechanics, and neurovascular protection across head and neck planes.`,
-      functionAr: `تؤمّن بنية ${n} الدعامة القحفية الوجهية أو حركة المضغ والتعابير وحماية البنى العصبية والوعائية بالرأس والعنق.`,
-      clinicalNotesEn: 'Carotid sheath and parotid facial nerve arborization govern surgical approaches across lateral neck and craniofacial triangles.',
-      clinicalNotesAr: 'يعد الغمد السباتي وتفرعات العصب الوجهي في النكفة معالم حاسمة في جراحات الرأس والعنق.',
-    }),
-  },
-  {
-    pattern: /\b(?:gyrus|gyri|sulcus|sulci|cortex|lobe|hippocamp|amygdal|thalam|hypothalam|basal|caudate|putamen|pallidus|striatum|corpus callosum|fornix|ventricle|choroid|cerebell|pons|medulla|midbrain|brainstem|peduncle|mening|dura|arachnoid|pia|falx|tentorium)[a-z]*\b/i,
-    systems: ['nervous'],
-    guidance: (n) => ({
-      regionEn: 'Central Nervous System (Encephalon)',
-      regionAr: 'الجهاز العصبي المركزي (الدماغ)',
-      arterial: 'Circle of Willis (internal carotid: anterior/middle cerebral) & vertebrobasilar (posterior cerebral/cerebellar) territories',
-      venous: 'Superficial & deep cerebral veins -> Dural venous sinuses -> Internal jugular vein',
-      innervation: 'Intrinsic central neural circuits; meninges supplied by trigeminal (CN V) & upper cervical C1–C3 meningeal rami',
-      functionEn: `${n} mediates specialized integrative cortical, subcortical, limbic, brainstem, or cerebrospinal fluid homeostasis within the cranial vault.`,
-      functionAr: `تؤدي بنية ${n} وظائف عصبية مركزية متخصصة في المعالجة القشرية أو التنظيم التحت قشري أو ديناميكية السائل الدماغي الشوكي.`,
-      clinicalNotesEn: 'Vascular occlusion produces territorial neurological deficits reflecting anterior/middle/posterior cerebral or vertebrobasilar distribution.',
-      clinicalNotesAr: 'يؤدي انسداد التروية في هذا الحيز إلى متلازمات عصبية بؤرية تتبع التوزع الشرياني الدماغي.',
-    }),
-  },
-  {
-    pattern: /.+/,
-    systems: ['nervous'],
-    guidance: (n) => ({
-      regionEn: 'Peripheral / Autonomic Neural Pathway',
-      regionAr: 'المسار العصبي المحيطي والذاتي',
-      arterial: 'Segmental neural nutrient arterioles arising from adjacent compartmental arterial trunks',
-      venous: 'Concomitant epineurial venous channels -> Regional deep systemic veins',
-      innervation: 'Myelinated somatic motor/sensory axons and/or unmyelinated autonomic postganglionic fibers',
-      functionEn: `${n} conducts rapid bidirectional action potentials linking central spinal/brainstem nuclei with peripheral effector organs and sensory receptors.`,
-      functionAr: `ينقل ${n} الإشارات العصبية الحركية والحسية والذاتية بين الجهاز العصبي المركزي والأعضاء المستهدفة.`,
-      clinicalNotesEn: 'Vulnerable to entrapment syndromes, traction neuropathy, and iatrogenic compression along osteofibrous tunnels.',
-      clinicalNotesAr: 'معرض لمتلازمات الانضغاط العصبي أو الإصابات الرضية ضمن الأنفاق العظمية الليفية.',
-    }),
-  },
-  {
-    pattern: /.+/,
-    systems: ['cardiovascular'],
-    guidance: (n) => ({
-      regionEn: 'Systemic / Regional Vascular & Cardiac Bed',
-      regionAr: 'الشبكة القلبية الوعائية الجهازية',
-      arterial: 'Coronary / adventitial mural nutrient supply & primary luminal arterial perfusion',
-      venous: 'Concomitant venous drainage returning via venae comitantes, coronary sinus, or systemic caval trunks',
-      innervation: 'Sympathetic vasomotor noradrenergic fibers & parasympathetic vagal/pelvic splanchnic innervation',
-      functionEn: `${n} regulates luminal blood flow, intravascular pressure gradients, and tissue oxygen/nutrient exchange across its anatomical vascular bed.`,
-      functionAr: `ينظم ${n} تدفق الدم والضغط الوعائي وتبادل الأكسجين والمغذيات في التروية الموضعية.`,
-      clinicalNotesEn: 'Patency and anastomotic collateral capacity determine ischemic tolerance during atherosclerosis, thromboembolism, or surgical ligation.',
-      clinicalNotesAr: 'تحدد سالكية هذا الوعاء وكفاءة المفاغرات الوعائية مدى مقاومة النسيج للإقفار والانصمام.',
-    }),
-  },
-  {
-    pattern: /\b(?:stomach|gastric|duoden|jejun|ileum|colon|caecum|cecum|rectum|rectal|esophag|oesophag|liver|hepat|gallbladder|bile|biliary|pancrea|spleen|splen|appendi|taenia|periton|mesocol|mesent|oment)[a-z]*\b/i,
-    systems: ['visceral'],
-    guidance: (n) => ({
-      regionEn: 'Abdominopelvic Digestive & Hepatobiliary Viscera',
-      regionAr: 'الأحشاء الهضمية والكبدية الصفراوية',
-      arterial: 'Unpaired ventral aortic trunks: Celiac trunk (foregut), Superior mesenteric (midgut) & Inferior mesenteric (hindgut) arteries',
-      venous: 'Splenic & superior/inferior mesenteric veins -> Hepatic portal vein -> IVC via hepatic veins',
-      innervation: 'Celiac, superior/inferior mesenteric autonomic plexuses, Vagus nerve (CN X) & pelvic splanchnic (S2–S4)',
-      functionEn: `${n} executes specialized gastrointestinal propulsion, enzymatic digestion, nutrient absorption, or hepatobiliary metabolic processing.`,
-      functionAr: `يضطلع ${n} بوظائف الهضم أو الامتصاص أو الاستقلاب الكبدي الصفراوي ضمن القناة الهضمية.`,
-      clinicalNotesEn: 'Embryological foregut/midgut/hindgut divisions dictate referred visceral pain zones (epigastric, periumbilical, suprapubic) and portosystemic collateral routes.',
-      clinicalNotesAr: 'يحدد التقسيم الجنيني (أمامي/أوسط/خلفي) موضع الألم الحشوي المحال ومسارات التروية البابية.',
-    }),
-  },
-  {
-    pattern: /\b(?:kidney|renal|ureter|bladder|urethra|prostate|testis|uterus|ovary|ovarian|vagina|fallopian|adrenal|suprarenal|mammary|breast|nipple|seminal|epididym|deferens|penis|clitor)[a-z]*\b/i,
-    systems: ['visceral'],
-    guidance: (n) => ({
-      regionEn: 'Retroperitoneal / Pelvic Urogenital & Endocrine Tract',
-      regionAr: 'الجهاز البولي والتناسلي والكظري',
-      arterial: 'Renal, gonadal & internal iliac (vesical, uterine, prostatic, middle rectal) arterial branches',
-      venous: 'Renal, gonadal & internal iliac venous plexuses -> Inferior vena cava',
-      innervation: 'Renal/hypogastric autonomic plexuses (T10–L2 sympathetic; S2–S4 pelvic splanchnic parasympathetic)',
-      functionEn: `${n} mediates renal filtration/urine transport, neuroendocrine homeostasis, or reproductive gametogenesis and pelvic visceral support.`,
-      functionAr: `يؤدي ${n} دوراً أساسياً في الترشيح الكلوي أو تصريف البول أو الوظيفة الغدية والتناسلية في الحوض.`,
-      clinicalNotesEn: 'Close retroperitoneal ureter-gonadal-iliac crossing ("water under the bridge" beneath uterine artery / vas deferens) is critical in pelvic surgery.',
-      clinicalNotesAr: 'تقاطع الحالب مع الأوعية الحرقفية والشريان الرحمي أو الأسهر من أبرز المعالم الجراحية الحوضية.',
-    }),
-  },
-  {
-    pattern: /\b(?:lung|pleura|trachea|bronch|larynx|laryngeal|pharynx|pharyngeal|nasopharynx|oropharynx|laryngopharynx|thyroid|parathyroid|thymus|tonsil|palate|tongue|salivary|parotid|submandibular|sublingual|epiglott|uvula)[a-z]*\b/i,
-    systems: ['visceral'],
-    guidance: (n) => ({
-      regionEn: 'Aerodigestive, Thoracic & Cervical Visceral Tract',
-      regionAr: 'المجرى التنفسي والهضمي العلوي والغدد العنقية والصدرية',
-      arterial: 'Superior/inferior thyroid, lingual, ascending pharyngeal, facial, internal thoracic & bronchial arteries',
-      venous: 'Internal jugular, brachiocephalic & azygos bronchial venous tributaries',
-      innervation: 'Glossopharyngeal (CN IX), Vagus / Recurrent laryngeal (CN X), Hypoglossal (CN XII) & cervical sympathetic trunk',
-      functionEn: `${n} coordinates airway patency and pulmonary pleural mechanics, swallowing deglutition, phonation, salivation, or thymic/thyroid immune-endocrine regulation.`,
-      functionAr: `تؤمّن بنية ${n} سالكية مجرى التنفس أو الغشاء الجنبي والبلع والتصويت والإفراز اللعابي والتنظيم الصدري العنقي.`,
-      clinicalNotesEn: 'Recurrent laryngeal nerves ascend in the tracheoesophageal groove behind the thyroid lobes, requiring meticulous intraoperative preservation.',
-      clinicalNotesAr: 'يصعد العصب الحنجري الراجع في الثلم الرغامي المريئي خلف الغدة الدرقية ويتطلب حماية دقيقة جراحياً.',
-    }),
-  },
-  {
-    pattern: /.+/,
-    systems: ['visceral'],
-    guidance: (n) => ({
-      regionEn: 'Thoracoabdominal Visceral Cavities',
-      regionAr: 'الأحشاء الصدرية والبطنية الحوضية',
-      arterial: 'Direct visceral branches of the thoracic/abdominal aorta (celiac, mesenteric, renal, bronchial, thyroid) & internal iliac trunks',
-      venous: 'Portal hepatic venous system & systemic azygos/caval venous tributaries',
-      innervation: 'Autonomic cardiopulmonary, celiac, mesenteric & hypogastric plexuses (Sympathetic + Vagus CN X)',
-      functionEn: `${n} executes specialized internal organ homeostasis across respiratory, digestive, endocrine, lymphoid, or urogenital physiological pathways.`,
-      functionAr: `يؤدي ${n} وظائف حشوية داخلية متخصصة في التنفس أو الهضم أو الإفراز الغدي أو المناعة.`,
-      clinicalNotesEn: 'Visceral peritoneum, pleura, and autonomic afferents transmit poorly localized deep midline pain whereas parietal serosal irritation sharpens localization.',
-      clinicalNotesAr: 'تتميز الأحشاء بتوزع عصبي ذاتي يجعل الألم الحشوي مبهماً مقارنة بألم الصفاق أو الجنبة الجدارية.',
-    }),
-  },
-  {
-    pattern: /.+/,
-    systems: ['muscular'],
-    guidance: (n) => ({
-      regionEn: 'Musculoskeletal Motor Compartment',
-      regionAr: 'الحيز العضلي الحركي',
-      arterial: 'Muscular perforating branches of the adjacent compartmental arterial trunk & anastomotic arcades',
-      venous: 'Paired deep venae comitantes -> Compartmental collecting vein',
-      innervation: 'Compartmental somatic motor nerve & muscle spindle/Golgi tendon proprioceptive afferents',
-      functionEn: `${n} generates coordinated contractile tension across its joint lever axis to power posture, joint stability, and smooth kinematics.`,
-      functionAr: `تُولّد عضلة أو بنية ${n} شداً انقباضياً متناغماً لتحقيق الثبات المفصلي والحركة الميكانيكية المتزنة.`,
-      clinicalNotesEn: 'Compartment fascia tightness predisposes this compartment to exertional or post-traumatic compartment syndrome and myotendinous strain.',
-      clinicalNotesAr: 'قد تتعرض للإجهاد الوتري العضلي أو متلازمة الحيز عند ارتفاع الضغط اللفافي.',
-    }),
-  },
-  {
-    pattern: /.+/,
-    systems: ['skeletal'],
-    guidance: (n) => ({
-      regionEn: 'Osteoarticular Load-Bearing Framework',
-      regionAr: 'الإطار العظمي المفصلي',
-      arterial: 'Diaphyseal nutrient artery & epiphyseal/metaphyseal periosteal arterial plexuses',
-      venous: 'Intraosseous medullary & periosteal veins -> Concomitant regional deep veins',
-      innervation: 'Somatic periosteal nociceptive fibers & Hilton-law articular nerve branches',
-      functionEn: `${n} provides rigid mechanical leverage, trabecular load distribution, hematopoietic marrow housing, and mineral reservoir regulation.`,
-      functionAr: `يؤمّن ${n} الارتكاز الميكانيكي ونقل الأحمال عبر التربيق العظمي وخزن المعادن والنقي.`,
-      clinicalNotesEn: 'Periosteal vascular stripping or high-energy comminution impairs callus remodeling; articular involvement requires anatomical joint-surface reduction.',
-      clinicalNotesAr: 'تعتمد التئام الكسور على سلامة السمحاق والتروية الغذائية وعودة تطابق السطوح المفصلية.',
-    }),
-  },
-  {
-    pattern: /.+/,
-    systems: ['integumentary'],
-    guidance: (n) => ({
-      regionEn: 'Integumentary Cutaneous Surface',
-      regionAr: 'الجهاز اللحافي والجلد',
-      arterial: 'Subdermal, papillary & musculocutaneous perforating arterial plexuses',
-      venous: 'Subpapillary & subcutaneous venous plexuses -> Superficial & deep veins',
-      innervation: 'Segmental dermatomal cutaneous sensory fibers & sympathetic cholinergic/adrenergic efferents',
-      functionEn: `${n} forms the primary barrier against pathogens and UV radiation while regulating cutaneous thermoregulation and mechanoreception.`,
-      functionAr: `يؤمّن ${n} الحماية الحاجزية وتنظيم الحرارة واستقبال المنبهات الحسية السطحية.`,
-      clinicalNotesEn: 'Tension lines (Langer cleavage lines) guide surgical incisions to minimize hypertrophic scarring along cutaneous planes.',
-      clinicalNotesAr: 'توجّه خطوط لانغر الشقوق الجراحية الجلدية لتقليل الندبات وتحسين الالتئام.',
-    }),
-  },
-];
-
-function resolveRegionalClinicalGuidance(
-  part: AnatomicalPartInfo
-): RegionalClinicalGuidance {
-  const haystack = `${part.cleanName} ${part.latinName} ${part.rawName}`.replace(
-    /_/g,
-    ' '
-  );
-  for (const rule of REGIONAL_CLINICAL_GUIDANCE_RULES) {
-    if (rule.systems && !rule.systems.includes(part.system)) {
-      continue;
-    }
-    if (rule.pattern.test(haystack)) {
-      return rule.guidance(part.cleanName);
-    }
-  }
-  const systemMatch = REGIONAL_CLINICAL_GUIDANCE_RULES.find(
-    (r) => !r.systems || r.systems.includes(part.system)
-  );
-  return (systemMatch || REGIONAL_CLINICAL_GUIDANCE_RULES[0]).guidance(
-    part.cleanName
-  );
 }
 
 function stripLateralityWords(cleanName: string): string {
@@ -5454,6 +5004,8 @@ export function translateAnatomicalTermToArabic(
   system: AnatomicalSystem,
   baselineAr?: string
 ): string {
+  const muscle=system==='muscular'?muscleRecord(cleanNameEn):null;
+  if(muscle) return formatArabicNameWithLaterality(muscle.ar,laterality);
   const { canonicalName } = extractCanonicalMedicalTerm(cleanNameEn);
   const normalizedKey = canonicalName.toLowerCase();
 
@@ -5533,46 +5085,12 @@ export interface ResolvedBaseline {
   fallbackArTitle?: string;
 }
 
-/**
- * Resolves a normalized AnatomicalPartInfo into a structured bilingual clinical profile
- * using verified baseline entries, canonical headword matching, or intelligent compound
- * Arabic translation for granular Allen/NIH sub-meshes.
- */
-function inferRegionalTa98Fallback(part: AnatomicalPartInfo): string {
-  const txt = `${part.cleanName} ${part.latinName}`.toLowerCase();
-  if (/\b(incisor|canine|premolar|molar|tooth|teeth|gingiva)\b/.test(txt)) {
-    return 'A05.1.03.001';
-  }
-  if (/\b(eyelash|eyebrow|palpebr|cornea|lacrimal|sclera)\b/.test(txt)) {
-    return 'A15.2.07.001';
-  }
-  if (/\b(vertebra|cervical|thoracic|lumbar|atlas|axis|sacr|coccy|intervertebral)\b/.test(txt)) {
-    return 'A02.2.01.001';
-  }
-  if (/\b(rib|costal|stern|manubrium|xiphoid)\b/.test(txt)) {
-    return 'A02.3.01.001';
-  }
-  if (/\b(carpal|scaphoid|lunate|triquetr|pisiform|trapezium|trapezoid|capitate|hamate|metacarp|finger|thumb)\b/.test(txt)) {
-    return 'A02.4.08.001';
-  }
-  if (/\b(tarsal|calcane|talus|navicular|cuboid|cuneiform|metatars|toe|halluc)\b/.test(txt)) {
-    return 'A02.5.08.001';
-  }
-  const bySystem: Record<AnatomicalSystem, string> = {
-    integumentary: 'A16.0.00.001',
-    skeletal: 'A02.1.00.001',
-    muscular: 'A04.1.00.001',
-    visceral: 'A05.4.01.001',
-    cardiovascular: 'A12.2.00.001',
-    nervous: 'A14.2.00.001',
-  };
-  return bySystem[part.system];
-}
-
 export function resolveClinicalBaseline(
   part: AnatomicalPartInfo
 ): ResolvedBaseline {
-  const { canonicalName, headword, searchCandidates } =
+  const note=structureNote(part);
+  if(note) return {profile:note,wikiSearchTerm:part.cleanName,searchCandidates:[part.cleanName]};
+  const { canonicalName, searchCandidates } =
     extractCanonicalMedicalTerm(part.cleanName);
 
   const compoundExactKey = part.cleanName
@@ -5582,7 +5100,7 @@ export function resolveClinicalBaseline(
     .trim()
     .toLowerCase();
   const rawBaseKey = (
-    stripLateralityWords(part.cleanName) || canonicalName
+    stripLateralityWords(part.cleanName).replace(/\(\s*\)/g,'').replace(/\s+muscle$/i,'').trim() || canonicalName
   ).toLowerCase();
   const baseKey =
     ENTRY_ALIASES[compoundExactKey] ??
@@ -5599,9 +5117,8 @@ export function resolveClinicalBaseline(
   );
   const tb = textbookHit?.entry;
 
-  const entry =
-    BASELINE_DICTIONARY[baseKey] ??
-    BASELINE_DICTIONARY[resolvedSingularKey];
+  const match = BASELINE_DICTIONARY[baseKey] ?? BASELINE_DICTIONARY[resolvedSingularKey];
+  const entry = match?.system===part.system ? match : undefined;
 
   if (entry) {
     const baseCleanAr = formatArabicNameWithLaterality(
@@ -5628,12 +5145,12 @@ export function resolveClinicalBaseline(
       profile: {
         id: part.rawName || part.meshUuid,
         cleanNameEn: formatEnglishNameWithLaterality(
-          entry.cleanNameEn,
+          part.cleanName,
           part.laterality
         ),
         cleanNameAr: baseCleanAr,
         latinName: part.latinName || entry.latinName,
-        ta98Code: entry.ta98Code,
+        ta98Code: part.ta98Code || entry.ta98Code,
         fmaId: entry.fmaId,
         system: part.system,
         laterality: part.laterality,
@@ -5676,197 +5193,29 @@ export function resolveClinicalBaseline(
     };
   }
 
-  // Try matching extracted parent headword / word-boundary alias against BASELINE_DICTIONARY
-  const lookupKeys: string[] = [];
-  if (headword) {
-    const hwLower = headword.toLowerCase();
-    lookupKeys.push(ENTRY_ALIASES[hwLower] ?? hwLower);
-    lookupKeys.push((ENTRY_ALIASES[hwLower] ?? hwLower).replace(/s$/, ''));
-  }
-  const canonicalLower = canonicalName.toLowerCase();
-  const paddedCanonical = ` ${canonicalLower} `;
-  const dictKeysSorted = Object.keys(BASELINE_DICTIONARY).sort(
-    (a, b) => b.length - a.length
-  );
-  for (const k of dictKeysSorted) {
-    if (paddedCanonical.includes(` ${k} `)) {
-      lookupKeys.push(k);
-    }
-  }
-  const aliasKeysSorted = Object.keys(ENTRY_ALIASES).sort(
-    (a, b) => b.length - a.length
-  );
-  for (const aKey of aliasKeysSorted) {
-    if (paddedCanonical.includes(` ${aKey} `)) {
-      lookupKeys.push(ENTRY_ALIASES[aKey]);
-    }
-  }
-
-  const headEntry = lookupKeys
-    .map((k) => BASELINE_DICTIONARY[k])
-    .find(Boolean);
-
-  const translatedArName =
-    part.cleanNameAr && !/الجزء|\bpart\b/i.test(part.cleanNameAr)
-      ? part.cleanNameAr
-      : translateAnatomicalTermToArabic(
-          part.cleanName,
-          part.laterality,
-          part.system,
-          headEntry?.cleanNameAr
-        );
-
-  const safeArName =
-    translatedArName && !/^\s*الجزء(?:\s*\d+)?\s*$/i.test(translatedArName)
-      ? translatedArName
-      : SYSTEM_ARABIC_NAMES[part.system] || 'بنية تشريحية';
-
-  if (headEntry) {
-    const arWikiUrl = `https://ar.wikipedia.org/wiki/${encodeURIComponent(
-      headEntry.wikiSearchTitleAr.replace(/\s+/g, '_')
-    )}`;
-    const primarySummaryEn = textbookHit?.hasSubstantiveTextbookContent
-      ? pickCleanTextbookField(
-          tb?.summaryEn,
-          `${part.cleanName} is a specialized anatomical subdivision of the ${headEntry.cleanNameEn}. ${headEntry.summaryEn}`
-        )
-      : `${part.cleanName} is a specialized anatomical subdivision of the ${headEntry.cleanNameEn}. ${headEntry.summaryEn}`;
-    const cleanOrigin = pickCleanTextbookField(tb?.origin, headEntry.origin);
-    const cleanInsertion = pickCleanTextbookField(
-      tb?.insertion,
-      headEntry.insertion
-    );
-    const cleanAction = pickCleanTextbookField(tb?.action, headEntry.action);
-
-    return {
-      wikiSearchTerm: headEntry.wikiSearchTitleEn || searchCandidates[0],
-      searchCandidates: Array.from(
-        new Set([headEntry.wikiSearchTitleEn, ...searchCandidates])
-      ),
-      fallbackArTitle: headEntry.wikiSearchTitleAr,
-      profile: {
-        id: part.rawName || part.meshUuid,
-        cleanNameEn: part.cleanName,
-        cleanNameAr: safeArName,
-        latinName: part.latinName || headEntry.latinName,
-        ta98Code: pickResolvedTa98Code(part.ta98Code, headEntry.ta98Code),
-        fmaId: headEntry.fmaId,
-        system: part.system,
-        laterality: part.laterality,
-        region: pickCleanTextbookField(tb?.region, headEntry.region),
-        muscleGroup: tb?.muscleGroup,
-        summaryEn: primarySummaryEn,
-        summaryAr: `${safeArName} هي بنية تشريحية متخصصة تندرج ضمن ${headEntry.cleanNameAr}. ${headEntry.summaryAr}`,
-        primaryFunctionEn: pickCleanTextbookField(
-          tb?.primaryFunctionEn || cleanAction,
-          headEntry.primaryFunctionEn
-        ),
-        primaryFunctionAr: headEntry.primaryFunctionAr,
-        origin: cleanOrigin,
-        insertion: cleanInsertion,
-        action: cleanAction,
-        relationsEn: pickCleanTextbookField(
-          tb?.relationsEn,
-          headEntry.relationsEn
-        ),
-        arterialSupply: pickCleanTextbookField(
-          tb?.arterialSupply,
-          headEntry.arterialSupply
-        ),
-        venousDrainage: pickCleanTextbookField(
-          tb?.venousDrainage,
-          headEntry.venousDrainage
-        ),
-        innervation: pickCleanTextbookField(
-          tb?.innervation,
-          headEntry.innervation
-        ),
-        clinicalNotesEn:
-          tb?.clinicalNotesEn && tb.clinicalNotesEn.length > 40
-            ? pickCleanTextbookField(tb.clinicalNotesEn, headEntry.clinicalNotesEn)
-            : headEntry.clinicalNotesEn,
-        clinicalNotesAr: headEntry.clinicalNotesAr,
-        bookSourceLabel:
-          textbookHit?.bookSourceLabel || "Gray's 4e & Netter 7e Baseline",
-        textbookRefCitation: textbookHit?.citationLabel,
-        netterPlates: tb?.netterPlates,
-        wikipediaUrlEn: `https://en.wikipedia.org/wiki/${encodeURIComponent(
-          (headEntry.wikiSearchTitleEn || searchCandidates[0]).replace(/\s+/g, '_')
-        )}`,
-        wikipediaUrlAr: arWikiUrl,
-        source: textbookHit ? 'textbook-primary' : 'clinical-baseline',
-      },
-    };
-  }
-
-  const baseEn =
-    canonicalName || stripLateralityWords(part.cleanName) || part.cleanName;
-  const regional = resolveRegionalClinicalGuidance(part);
-  const hasRichTb = Boolean(tb && textbookHit);
-  const regionalTa98 = pickResolvedTa98Code(
-    part.ta98Code,
-    inferRegionalTa98Fallback(part)
-  );
-  const cleanSummaryEn = pickCleanTextbookField(
-    tb?.summaryEn,
-    `${part.cleanName} (${part.latinName}) is an anatomical structure localized to the ${regional.regionEn} within the ${part.system} system.`
-  );
-  const cleanAction = pickCleanTextbookField(tb?.action);
-  const cleanNotesEn = pickCleanTextbookField(
-    tb?.clinicalNotesEn,
-    regional.clinicalNotesEn
-  );
-
+  // Unknown parts keep their original labels and any exact, same-system
+  // textbook match. Never inherit a parent's identifiers, vessels or actions.
+  const cleanNameAr=part.cleanNameAr||translateAnatomicalTermToArabic(part.cleanName,part.laterality,part.system);
+  const empty='—';
+  const name=part.cleanName;
   return {
-    wikiSearchTerm: tb?.canonicalNameEn || baseEn,
-    searchCandidates: tb?.canonicalNameEn
-      ? Array.from(new Set([...searchCandidates, tb.canonicalNameEn]))
-      : searchCandidates,
-    profile: {
-      id: part.rawName || part.meshUuid,
-      cleanNameEn: part.cleanName,
-      cleanNameAr: safeArName,
-      latinName: part.latinName,
-      ta98Code: regionalTa98,
-      system: part.system,
-      laterality: part.laterality,
-      region: pickCleanTextbookField(tb?.region, regional.regionEn),
-      muscleGroup: tb?.muscleGroup,
-      summaryEn: cleanSummaryEn,
-      summaryAr: hasRichTb && !isTruncatedTextbookFragment(tb?.region)
-        ? `${safeArName} (${part.cleanName}) — بنية تشريحية ضمن منطقة ${tb!.region} (${SYSTEM_ARABIC_NAMES[part.system]}).`
-        : `${safeArName} (${part.cleanName}) — بنية تشريحية متموضعة ضمن ${regional.regionAr} (${SYSTEM_ARABIC_NAMES[part.system]}).`,
-      primaryFunctionEn: pickCleanTextbookField(
-        tb?.primaryFunctionEn || cleanAction,
-        regional.functionEn
-      ),
-      primaryFunctionAr: cleanAction
-        ? `الوظيفة الحركية والتشريحية: ${cleanAction}`
-        : regional.functionAr,
-      origin: pickCleanTextbookField(tb?.origin),
-      insertion: pickCleanTextbookField(tb?.insertion),
-      action: cleanAction,
-      relationsEn: pickCleanTextbookField(tb?.relationsEn),
-      arterialSupply: pickCleanTextbookField(
-        tb?.arterialSupply,
-        regional.arterial
-      ),
-      venousDrainage: pickCleanTextbookField(tb?.venousDrainage, regional.venous),
-      innervation: pickCleanTextbookField(tb?.innervation, regional.innervation),
-      clinicalNotesEn: cleanNotesEn,
-      clinicalNotesAr: cleanNotesEn !== regional.clinicalNotesEn
-        ? `ملاحظة سريرية (المرجع التشريحي): ${cleanNotesEn}`
-        : regional.clinicalNotesAr,
-      bookSourceLabel: textbookHit?.bookSourceLabel,
-      textbookRefCitation: textbookHit?.citationLabel,
-      netterPlates: tb?.netterPlates,
-      wikipediaUrlEn: `https://en.wikipedia.org/wiki/${encodeURIComponent(
-        baseEn.replace(/\s+/g, '_')
-      )}`,
-      wikipediaUrlAr: `https://ar.wikipedia.org/w/index.php?search=${encodeURIComponent(
-        baseEn
-      )}`,
-      source: textbookHit ? 'textbook-primary' : 'clinical-baseline',
-    },
+    wikiSearchTerm:name,searchCandidates:[name],
+    profile:{
+      id:part.rawName||part.meshUuid, cleanNameEn:name,cleanNameAr,
+      system:part.system,laterality:part.laterality,latinName:part.latinName,
+      ta98Code:part.ta98Code,source:textbookHit?'textbook-primary':'model-label',
+      summaryEn:pickCleanTextbookField(tb?.summaryEn,'Model label. No exact clinical entry has been linked.'),
+      summaryAr:'تسمية من النموذج. لا يتوفر وصف عربي موثّق لهذه البنية.',
+      primaryFunctionEn:pickCleanTextbookField(tb?.primaryFunctionEn||tb?.action,empty),
+      primaryFunctionAr:empty,origin:pickCleanTextbookField(tb?.origin),
+      insertion:pickCleanTextbookField(tb?.insertion),action:pickCleanTextbookField(tb?.action),
+      relationsEn:pickCleanTextbookField(tb?.relationsEn),region:tb?.region,muscleGroup:tb?.muscleGroup,
+      arterialSupply:pickCleanTextbookField(tb?.arterialSupply,empty),
+      venousDrainage:pickCleanTextbookField(tb?.venousDrainage,empty),
+      innervation:pickCleanTextbookField(tb?.innervation,empty),
+      clinicalNotesEn:pickCleanTextbookField(tb?.clinicalNotesEn,empty),
+      clinicalNotesAr:empty,bookSourceLabel:textbookHit?.bookSourceLabel,
+      textbookRefCitation:textbookHit?.citationLabel,netterPlates:tb?.netterPlates,
+    }
   };
 }

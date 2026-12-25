@@ -5,8 +5,9 @@ import {
 import type { AnatomicalClinicalProfile } from '../types/medicalData';
 import type { AnatomicalPartInfo } from '../utils/anatomyParser';
 
-const CACHE_KEY_PREFIX = 'anatomy_atlas_med_v5_';
+const CACHE_KEY_PREFIX = 'anatomy_atlas_med_v6_';
 const LEGACY_CACHE_PREFIXES = [
+  'anatomy_atlas_med_v5_',
   'anatomy_atlas_med_v1_',
   'anatomy_atlas_med_v2_',
   'anatomy_atlas_med_v3_',
@@ -724,6 +725,9 @@ export async function fetchMedicalProfile(
   part: AnatomicalPartInfo,
   externalSignal?: AbortSignal
 ): Promise<AnatomicalClinicalProfile> {
+  const resolved=resolveClinicalBaseline(part);
+  if(part.hraId || resolved.profile.source==='structure-note' || resolved.profile.source==='model-label')
+    return resolved.profile;
   const cached = readCachedProfile(part.cleanName);
   if (cached) {
     return {
@@ -738,7 +742,7 @@ export async function fetchMedicalProfile(
     wikiSearchTerm,
     searchCandidates,
     fallbackArTitle,
-  } = resolveClinicalBaseline(part);
+  } = resolved;
 
   const disambig = lookupAnatomicalDisambiguation(part.cleanName, part.system);
 
@@ -949,13 +953,8 @@ export async function fetchMedicalProfile(
       return baseline;
     }
 
-    const wdTa98 = extractClaimString(entity, 'P1323');
-    const resolvedTa98 =
-      disambig?.ta98 && baseline.ta98Code.includes('.0.00.')
-        ? disambig.ta98
-        : baseline.ta98Code.includes('.0.00.') && wdTa98
-          ? wdTa98
-          : baseline.ta98Code;
+    // An exact local code must survive online enrichment, including cutis.
+    const resolvedTa98 = baseline.ta98Code;
 
     const wdFmaRaw = extractClaimString(entity, 'P1402');
     const wdFma = wdFmaRaw

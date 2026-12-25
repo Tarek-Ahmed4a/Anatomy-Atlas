@@ -537,7 +537,7 @@ export const AnatomicalSearchBar: React.FC = () => {
         {/* Desktop (>=768px) Inline Search Input */}
         <div
           className={cn(
-            'hidden md:flex h-9 w-36 items-center gap-1.5 rounded-full border bg-[#0a0a0c]/90 px-2.5 shadow-2xl backdrop-blur-md transition-colors xl:w-44 2xl:w-60',
+            'hidden md:flex h-9 w-28 lg:w-36 items-center gap-1.5 rounded-full border bg-[#0a0a0c]/90 px-2.5 shadow-2xl backdrop-blur-md transition-colors xl:w-44 2xl:w-60',
             isOpen
               ? 'border-sky-500/40 ring-1 ring-sky-500/20'
               : 'border-white/10 hover:border-white/20'
@@ -641,7 +641,7 @@ export const AnatomicalSearchBar: React.FC = () => {
                 : 'border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
             )}
           >
-            <span className="hidden lg:inline">MALE</span>
+            <span className="hidden xl:inline">MALE</span>
             <span aria-hidden="true">♂</span>
           </button>
           <button
@@ -656,7 +656,7 @@ export const AnatomicalSearchBar: React.FC = () => {
                 : 'border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
             )}
           >
-            <span className="hidden lg:inline">FEMALE</span>
+            <span className="hidden xl:inline">FEMALE</span>
             <span aria-hidden="true">♀</span>
           </button>
         </div>
@@ -679,8 +679,8 @@ export const AnatomicalSearchBar: React.FC = () => {
           className="flex h-8 w-8 md:h-9 md:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-[#0a0a0c]/90 px-0 md:px-2.5 font-mono text-[10px] font-medium text-zinc-200 shadow-2xl backdrop-blur-md transition-all hover:border-sky-500/40 hover:bg-sky-500/15 hover:text-sky-300 active:scale-95"
         >
           <Upload className="h-3.5 w-3.5 text-sky-400" />
-          <span className="hidden lg:inline">Import .GLB</span>
-          <span className="hidden md:inline lg:hidden">.GLB</span>
+          <span className="hidden xl:inline">Import .GLB</span>
+          <span className="hidden md:inline xl:hidden">.GLB</span>
         </button>
 
         {/* Search Results Dropdown */}
