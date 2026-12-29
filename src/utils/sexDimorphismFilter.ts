@@ -217,7 +217,7 @@ const MALE_ONLY_EXACT_TERMS: readonly string[] = [
   'prostatic urethra',
   'membranous urethra',
   'male urethra',
-  'urethra',
+  'urethra male',
   'bulbospongiosus',
   'ischiocavernosus',
   'masculin',
@@ -248,6 +248,9 @@ const MALE_ONLY_EXTRA_PHRASES: readonly string[] = [
 ];
 
 const FEMALE_ONLY_EXACT_TERMS: readonly string[] = [
+  'female urethra',
+  'urethra female',
+  'vh f urethra',
   'uterus',
   'myometrium',
   'endometrium',
@@ -377,7 +380,7 @@ export function isMaleOnlyText(rawText: string): boolean {
  */
 export function isFemaleOnlyText(rawText: string): boolean {
   if (!rawText) return false;
-  if (RAW_FEMALE_TAG_REGEX.test(rawText)) return true;
+  if (RAW_FEMALE_TAG_REGEX.test(rawText) || /(?:^|\s)vh_f_/i.test(rawText)) return true;
   const normalized = normalizeAnatomicalTokens(rawText);
   // Protect unisex internal pudendal vessels and pudendal nerve from matching `pudend*`
   const sanitized = normalized
@@ -459,6 +462,8 @@ export function isMaleOnlyMesh(
   spatialBounds?: SpatialMeshBounds
 ): boolean {
   const rawHierarchy = collectRawHierarchyText(obj);
+  // The unqualified legacy Z mesh is the long male urethra. Never re-use it for females.
+  if (/^urethra$/i.test(obj.name) && !isFemaleOnlyText(rawHierarchy)) return true;
   if (RAW_MALE_TAG_REGEX.test(rawHierarchy)) return true;
   const fullPath = sanitizeProtectedMaleTokens(normalizeAnatomicalTokens(rawHierarchy));
   if (MALE_EXACT_REGEX.test(fullPath) || MALE_STEM_REGEX.test(fullPath)) {
@@ -505,9 +510,10 @@ export function isPartVisibleForSex(
   part: AnatomicalPartInfo,
   biologicalSex: BiologicalSex
 ): boolean {
+  if (/^vh_f_/i.test(part.rawName)) return biologicalSex === 'female';
   const combined = `${part.rawName} ${part.cleanName} ${part.latinName}`;
   if (biologicalSex === 'female') {
-    if (isMaleOnlyText(combined)) return false;
+    if (isMaleOnlyText(combined) || (/^urethra$/i.test(part.rawName) && !isFemaleOnlyText(combined))) return false;
     const [cx, cy, cz] = part.worldCenter;
     if (
       isInMaleSubpubicProtrusionZone(normalizeAnatomicalTokens(combined), {

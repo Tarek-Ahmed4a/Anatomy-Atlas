@@ -275,7 +275,7 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
     medicalProfile.wikidataUrl ??
     `https://www.wikidata.org/w/index.php?search=${encodeURIComponent(
       medicalProfile.ta98Code &&
-        !/0000|HRA|LMK/i.test(medicalProfile.ta98Code)
+        !/0000|HRA|LMK|Pending/i.test(medicalProfile.ta98Code)
         ? `haswbstatement:P1323=${medicalProfile.ta98Code}`
         : `${medicalProfile.latinName || medicalProfile.cleanNameEn} anatomy`
     )}`;
@@ -399,7 +399,7 @@ export const AnatomicalInspectorSidebar: React.FC = () => {
         {/* Ontology Codes + Data Source Row */}
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
           <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-zinc-200">
-            TA98: {medicalProfile.ta98Code}
+            {medicalProfile.ta98Code === 'TA98 Pending' ? 'TA98 Pending' : `TA98: ${medicalProfile.ta98Code}`}
           </span>
           {medicalProfile.fmaId && (
             <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-zinc-300">

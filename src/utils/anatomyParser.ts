@@ -1,3 +1,6 @@
+import { atlasTerm } from '../data/termLookup';
+import { referenceTerm } from '../data/referenceTerms';
+import { muscleIdentity } from '../data/muscleIdentities';
 import * as THREE from 'three';
 import { CALIBRATION_RIG_STRUCTURES } from '../config/anatomicalSystems';
 import type { AnatomicalSystem } from '../store/useAnatomyStore';
@@ -45,7 +48,7 @@ interface TerminologyEntry {
 }
 
 const TERMINOLOGY_MAP: Record<string, TerminologyEntry> = {
-  skin: { latinName: 'Cutis (Integumentum commune)', ta98Code: 'A16.0.00.001', system: 'integumentary' },
+  skin: { latinName: 'Cutis', ta98Code: 'A16.0.00.002', system: 'integumentary' },
   'skin epidermis': { latinName: 'Cutis (Epidermis et dermis)', ta98Code: 'A16.0.00.001', system: 'integumentary' },
   cranium: { latinName: 'Cranium', ta98Code: 'A02.1.00.001', system: 'skeletal' },
   skull: { latinName: 'Cranium', ta98Code: 'A02.1.00.001', system: 'skeletal' },
@@ -891,23 +894,6 @@ function inferSystemFromName(
   return 'visceral';
 }
 
-function buildFallbackTa98(system: AnatomicalSystem, cleanName: string): string {
-  const prefixMap: Record<AnatomicalSystem, string> = {
-    integumentary: 'A16',
-    skeletal: 'A02',
-    muscular: 'A04',
-    visceral: 'A05',
-    cardiovascular: 'A12',
-    nervous: 'A14',
-  };
-  let hash = 0;
-  for (let i = 0; i < cleanName.length; i++) {
-    hash = (hash * 31 + cleanName.charCodeAt(i)) % 999;
-  }
-  const padded = String(hash).padStart(3, '0');
-  return `${prefixMap[system]}.0.00.${padded}`;
-}
-
 function resolveAnatomicalMeshObject(mesh: THREE.Mesh): THREE.Mesh {
   let current: THREE.Object3D | null = mesh;
   while (current) {
@@ -1087,6 +1073,23 @@ function buildAnatomicalBaseMetadata(
   const { stripped, cleanName, baseLookupKey } = formatCleanDisplayName(effectiveSource);
   const laterality = detectLaterality(rawName, preferredLabel);
 
+  const reviewed = muscleIdentity(baseLookupKey);
+  if (reviewed) {
+    return {
+      rawName, cleanName, laterality, system: 'muscular', latinName: reviewed.latinName,
+      ta98Code: reviewed.code, cleanNameAr: reviewed.arabic,
+    };
+  }
+
+  const term = referenceTerm(baseLookupKey);
+  if (term) {
+    return {
+      rawName, cleanName, laterality, cleanNameAr: term[0],
+      system: systemOverride ?? (/uterine (?:vein|artery)/.test(baseLookupKey) ? 'cardiovascular' : 'visceral'),
+      latinName: term[1] ?? cleanName, ta98Code: term[2] ?? 'TA98 Pending',
+    };
+  }
+
   const rigMeta =
     CALIBRATION_RIG_STRUCTURES[rawName] ?? CALIBRATION_RIG_STRUCTURES[stripped];
   const termEntry =
@@ -1116,10 +1119,13 @@ function buildAnatomicalBaseMetadata(
     }
   }
 
+  const indexed = atlasTerm(cleanName, system);
+  if (indexed && !rigMeta && !termEntry) latinName = indexed.latin;
   const ta98Code =
     rigMeta?.ta98Code ||
+    indexed?.code ||
     termEntry?.ta98Code ||
-    buildFallbackTa98(system, cleanName);
+    'TA98 Pending';
 
   return {
     rawName,
@@ -1186,6 +1192,7 @@ export function parseAnatomicalMesh(
       ? mesh.name.trim()
       : undefined;
   const rawCandidate =
+    (mesh.userData.hraId && ownMeshName) ||
     ownAnatName ||
     ownUserName ||
     ownMeshName ||

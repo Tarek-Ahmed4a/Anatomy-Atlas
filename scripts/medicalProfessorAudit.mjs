@@ -345,6 +345,9 @@ const LEGITIMATE_ROOT_TA98_CODES = new Set([
   'A13.0.00.001',
   'A14.0.00.001',
   'A16.0.00.001',
+  'A16.0.00.002', // Skin
+  'A16.0.00.016', // Hairs of head
+  'A16.0.00.022', // Pubic hairs
 ]);
 
 const CORE_60_STRUCTURES = [
@@ -456,6 +459,7 @@ async function runAudit() {
         femaleZAnatomyFailures: [],
       },
       pillar4: {
+        pendingIdentifiers: 0,
         totalCoreChecked: CORE_60_STRUCTURES.length,
         coreFailures: [],
         realMeshFallbackSamples: [],
@@ -680,6 +684,7 @@ async function runAudit() {
           /\b(?:and|or|of|the|via|from|to|with|by)\s*[,;:\-]?$/i.test(
             (p4Profile.innervation || '').trim()
           );
+        if (p4Profile.ta98Code === 'TA98 Pending') results.pillar4.pendingIdentifiers++;
         const p4BadTa98 =
           !p4Profile.ta98Code ||
           (p4Profile.ta98Code.includes('.0.00.') &&
@@ -1043,22 +1048,15 @@ async function runAudit() {
       return hit && !box.isEmpty() ? box : null;
     };
 
-    const bladderLandmark = findWrapperLandmark(/urinary[\s_]*bladder/i);
     const pecLeftLandmark = findWrapperLandmark(/pectoralis[\s_]*major.*left/i);
     const pecRightLandmark = findWrapperLandmark(/pectoralis[\s_]*major.*right/i);
 
     const femaleFileMap = {
-      'uterus-female': 'public/models/nih/female/uterus-female.glb',
-      'ovary-female-left': 'public/models/nih/female/ovary-female-left.glb',
-      'ovary-female-right': 'public/models/nih/female/ovary-female-right.glb',
-      'fallopian-tube-female-left': 'public/models/nih/female/fallopian-tube-female-left.glb',
-      'fallopian-tube-female-right': 'public/models/nih/female/fallopian-tube-female-right.glb',
       'mammary-gland-female-left': 'public/models/nih/female/mammary-gland-female-left.glb',
       'mammary-gland-female-right': 'public/models/nih/female/mammary-gland-female-right.glb',
     };
 
     const loadedFemalePieces = {};
-    const combinedPelvicRaw = new THREE.Box3();
     for (const [id, relPath] of Object.entries(femaleFileMap)) {
       const fullPath = path.join(ROOT, relPath);
       if (!fs.existsSync(fullPath)) {
@@ -1069,17 +1067,9 @@ async function runAudit() {
       loaded.calibrateFemaleZAnatomyMaterials(id, root);
       const rawBox = loaded.computeFilteredRawOrganBox(root);
       loadedFemalePieces[id] = { id, root, rawBox };
-      if ((loaded.FEMALE_PELVIC_ORGAN_IDS || []).includes(id)) {
-        combinedPelvicRaw.union(rawBox);
-      }
     }
 
-    const pelvicTx = loaded.computeCohesivePelvicTransform(
-      combinedPelvicRaw,
-      bladderLandmark
-    );
-
-    const checkFemaleWorldBounds = (id, root, tx, isPelvic) => {
+    const checkFemaleWorldBounds = (id, root, tx) => {
       const grp = new THREE.Group();
       grp.position.copy(tx.position);
       grp.scale.copy(tx.scale);
@@ -1112,14 +1102,7 @@ async function runAudit() {
       if (visibleBox.isEmpty()) issues.push('Empty bounds');
       if (neonBlueFound) issues.push('Raw neon-blue placeholder material not calibrated');
       if (visibleFatFound) issues.push('Noise adipose fat pad not hidden');
-      if (isPelvic) {
-        if (center.y < 0.78 || center.y > 0.90) {
-          issues.push(`Pelvic Y center ${center.y.toFixed(4)}m outside [0.78, 0.90]m`);
-        }
-        if (Math.abs(center.x) > 0.08) {
-          issues.push(`Pelvic X center ${center.x.toFixed(4)}m too lateral`);
-        }
-      } else {
+      {
         if (center.y < 1.20 || center.y > 1.34) {
           issues.push(`Mammary Y center ${center.y.toFixed(4)}m outside [1.20, 1.34]m`);
         }
@@ -1142,20 +1125,15 @@ async function runAudit() {
       }
     };
 
-    for (const pid of loaded.FEMALE_PELVIC_ORGAN_IDS) {
-      if (loadedFemalePieces[pid]) {
-        checkFemaleWorldBounds(pid, loadedFemalePieces[pid].root, pelvicTx, true);
-      }
-    }
     if (loadedFemalePieces['mammary-gland-female-left']) {
       const p = loadedFemalePieces['mammary-gland-female-left'];
       const txL = loaded.computeMammaryGlandTransform('left', p.rawBox, pecLeftLandmark);
-      checkFemaleWorldBounds(p.id, p.root, txL, false);
+      checkFemaleWorldBounds(p.id, p.root, txL);
     }
     if (loadedFemalePieces['mammary-gland-female-right']) {
       const p = loadedFemalePieces['mammary-gland-female-right'];
       const txR = loaded.computeMammaryGlandTransform('right', p.rawBox, pecRightLandmark);
-      checkFemaleWorldBounds(p.id, p.root, txR, false);
+      checkFemaleWorldBounds(p.id, p.root, txR);
     }
 
     const totalFailures =
@@ -1173,7 +1151,7 @@ async function runAudit() {
       results.pillar4.realMeshFallbackSamples.length;
 
     // Print concise diagnostic summary
-    console.log('=== MEDICAL PROFESSOR AUDIT (FINAL VERIFICATION) ===');
+    console.log('=== ATLAS DATA CHECKS (not clinical validation) ===');
     console.log('Total meshes audited (Z-Anatomy + NIH):', results.pillar1.totalMeshes);
     console.log('P1 Generic label failures:', results.pillar1.genericFailures.length);
     if (results.pillar1.genericFailures.length > 0) {
@@ -1203,7 +1181,8 @@ async function runAudit() {
     if (results.pillar4.coreFailures.length > 0) {
       console.log('  Core failures details:', JSON.stringify(results.pillar4.coreFailures, null, 2));
     }
-    console.log('P4 Z-Anatomy exhaustive baseline failures:', results.pillar4.realMeshFallbackSamples.length);
+    console.log('P4 meshes pending TA98 review:', results.pillar4.pendingIdentifiers);
+    console.log('P4 Z-Anatomy baseline validation errors:', results.pillar4.realMeshFallbackSamples.length);
     if (results.pillar4.realMeshFallbackSamples.length > 0) {
       console.log('  Sample baseline failures:', JSON.stringify(results.pillar4.realMeshFallbackSamples.slice(0, 15), null, 2));
     }

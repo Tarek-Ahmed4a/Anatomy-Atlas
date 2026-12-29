@@ -1390,22 +1390,26 @@ export function isNoisyZAnatomyVisceralMesh(
   return false;
 }
 
+// Only these Z-Anatomy meshes are superseded by the female reference in this frame.
+// Keep the Z kidneys, renal pelves, duodenum and surrounding structures.
+const replacedViscera = /^(?:Jejunum|(?:Ascending|Descending|Transverse|Sigmoid)_colon|Vermiform_appendix|(?:Omental|Free|Mesocolic)_taenia|Ureter_(?:Left|Right)|Urinary_bladder|Urethra)(?:_\d+)?$/i;
+
 const SketchfabSystemGlbContent: React.FC<{
   entry: SketchfabManifestModel;
   onSceneReady: () => void;
 }> = ({ entry, onSceneReady }) => {
   const { invalidate } = useThree();
-  const gltf = useGLTF(
-    resolveAssetUrl(entry.localPath),
-    true,
-    true,
-    registerCustomGlbExtensions
-  );
+  const biologicalSex = useAnatomyStore((s) => s.biologicalSex);
+  const addFemaleReference = biologicalSex === 'female' &&
+    (entry.id === 'zanatomy-visceral' || entry.id === 'zanatomy-cardiovascular');
+  const urls = [resolveAssetUrl(entry.localPath)];
+  if (addFemaleReference) urls.push(resolveAssetUrl('/models/hra-pelvis/' + entry.system + '.glb'));
+  // Load both before changing the displayed set. Never place the older organs on top.
+  const [gltf, reference] = useGLTF(urls, true, true, registerCustomGlbExtensions);
   const registry = useSceneMeshRegistry();
   const clippingPlane = useClippingPlane();
   const clippingPlanesList = useMemo(() => [clippingPlane], [clippingPlane]);
 
-  const biologicalSex = useAnatomyStore((s) => s.biologicalSex);
   const activeAtlasPreset = useAnatomyStore((s) => s.activeAtlasPreset);
   const activeSystems = useAnatomyStore((s) => s.activeSystems);
   const systemOpacity = useAnatomyStore((s) => s.systemOpacity);
@@ -1423,6 +1427,16 @@ const SketchfabSystemGlbContent: React.FC<{
     useMemo(() => {
       void ATLAS_PROCESSING_REV;
       const clone = gltf.scene.clone(true);
+      if (reference) {
+        if (entry.system === 'visceral') {
+          const superseded: THREE.Object3D[] = [];
+          clone.traverse(obj => {
+            if (replacedViscera.test(obj.name)) superseded.push(obj);
+          });
+          superseded.forEach(obj => obj.removeFromParent());
+        }
+        clone.add(reference.scene.clone(true));
+      }
       if (entry.alignment.rotationEuler) {
         clone.rotation.set(...entry.alignment.rotationEuler);
       }
@@ -1554,6 +1568,7 @@ const SketchfabSystemGlbContent: React.FC<{
           readableName = parsedZ.cleanName;
           meshSystem = entry.system;
           filteredOut =
+            !mesh.userData.hraId &&
             (entry.system === 'visceral' || meshSystem === 'visceral') &&
             isNoisyZAnatomyVisceralMesh(
               hierarchyName,
@@ -1620,8 +1635,9 @@ const SketchfabSystemGlbContent: React.FC<{
           }
         }
 
-        const isMaleOnly = isMaleOnlyMesh(mesh, spatialBounds);
-        const isFemaleOnly = isFemaleOnlyMesh(mesh);
+        const fromFemaleDonor = Boolean(reference && mesh.userData.hraId);
+        const isMaleOnly = !fromFemaleDonor && isMaleOnlyMesh(mesh, spatialBounds);
+        const isFemaleOnly = fromFemaleDonor || isFemaleOnlyMesh(mesh);
         const isMaleBladder = /\burinary[\s_]+bladder\b/i.test(
           `${hierarchyName} ${organGroupId}`
         );
@@ -1788,7 +1804,7 @@ const SketchfabSystemGlbContent: React.FC<{
         ],
         registeredMeshes: meshes,
       };
-    }, [gltf.scene, entry]);
+    }, [gltf.scene, reference?.scene, entry]);
 
   useEffect(() => {
     registeredMeshes.forEach((m) => registerSceneMesh(m, registry));
@@ -2962,7 +2978,7 @@ export const AnatomicalModelManager: React.FC = () => {
 
   // Lazy-mount the female organ overlay ONLY once the user actually switches to
   // Female mode; once warm it stays mounted (hidden in Male mode) for instant re-entry
-  // without loading/anchoring 7 female GLBs on initial Male startup.
+  // without loading/anchoring the mammary GLBs on initial Male startup.
   useEffect(() => {
     if (biologicalSex === 'female') {
       setFemaleSupplementWarm(true);
@@ -3179,7 +3195,7 @@ export const AnatomicalModelManager: React.FC = () => {
     return activeAtlasPreset === 'nih-visible-human' ? activeNihOrgans : [];
   }, [activeAtlasPreset, activeNihOrgans]);
 
-  // Pre-mount the 7 authentic NIH female pelvic & mammary organs once per Z-Anatomy session
+  // Pre-mount the two NIH mammary organs once per Z-Anatomy session
   // and toggle only their group/mesh visibility (<1ms) so switching MALE <-> FEMALE never freezes.
   const allFemaleNihOrgans = useMemo(() => {
     return nihSceneCatalog?.female ?? [];

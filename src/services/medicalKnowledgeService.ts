@@ -5,12 +5,13 @@ import {
 import type { AnatomicalClinicalProfile } from '../types/medicalData';
 import type { AnatomicalPartInfo } from '../utils/anatomyParser';
 
-const CACHE_KEY_PREFIX = 'anatomy_atlas_med_v5_';
+const CACHE_KEY_PREFIX = 'anatomy_atlas_med_v6_';
 const LEGACY_CACHE_PREFIXES = [
   'anatomy_atlas_med_v1_',
   'anatomy_atlas_med_v2_',
   'anatomy_atlas_med_v3_',
   'anatomy_atlas_med_v4_',
+  'anatomy_atlas_med_v5_',
 ];
 const API_TIMEOUT_MS = 4500;
 
@@ -949,13 +950,9 @@ export async function fetchMedicalProfile(
       return baseline;
     }
 
-    const wdTa98 = extractClaimString(entity, 'P1323');
-    const resolvedTa98 =
-      disambig?.ta98 && baseline.ta98Code.includes('.0.00.')
-        ? disambig.ta98
-        : baseline.ta98Code.includes('.0.00.') && wdTa98
-          ? wdTa98
-          : baseline.ta98Code;
+    // A search result can be a parent structure. Keep the atlas identity stable
+    // across offline and online views, including valid A16.0.00.* entries.
+    const resolvedTa98 = baseline.ta98Code;
 
     const wdFmaRaw = extractClaimString(entity, 'P1402');
     const wdFma = wdFmaRaw
@@ -973,7 +970,7 @@ export async function fetchMedicalProfile(
 
     const wdEntityUrl = verifiedQid
       ? `https://www.wikidata.org/wiki/${verifiedQid}`
-      : resolvedTa98 && !resolvedTa98.includes('.0.00.')
+      : /^A\d{2}\.\d\.\d{2}\.\d{3}[FM]?$/.test(resolvedTa98)
         ? `https://www.wikidata.org/w/index.php?search=${encodeURIComponent(
             `haswbstatement:P1323=${resolvedTa98}`
           )}`

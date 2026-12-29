@@ -312,7 +312,7 @@ const ClinicalEnvironment: React.FC = () => {
  * rotates automatically with zero per-frame JS work.
  */
 export const CameraRakingLightRig: React.FC = () => {
-  const { camera } = useThree();
+  const { camera, scene, invalidate } = useThree();
 
   useEffect(() => {
     const keyLight = new THREE.DirectionalLight('#fffcf5', 1.38);
@@ -335,12 +335,17 @@ export const CameraRakingLightRig: React.FC = () => {
       rimLight,
       rimLight.target,
     ];
+    // R3F's default camera may sit outside the scene tree. Its lights then never render.
+    const attachCamera = !camera.parent;
+    if (attachCamera) scene.add(camera);
     attached.forEach((obj) => camera.add(obj));
+    invalidate();
 
     return () => {
       attached.forEach((obj) => camera.remove(obj));
+      if (attachCamera && camera.parent === scene) scene.remove(camera);
     };
-  }, [camera]);
+  }, [camera, scene, invalidate]);
 
   return <ambientLight intensity={0.16} color="#f8fafc" />;
 };
@@ -434,7 +439,8 @@ export const AnatomyViewport: React.FC<AnatomyViewportProps> = ({
 
   const maxDpr =
     typeof window !== 'undefined'
-      ? Math.min(window.devicePixelRatio || 1, 1.15)
+      ? Math.min(window.devicePixelRatio || 1,
+          Math.max(1, Math.min(1.5, Math.sqrt(2_500_000 / Math.max(1, window.innerWidth * window.innerHeight)))))
       : 1.15;
 
   return (

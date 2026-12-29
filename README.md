@@ -1,6 +1,10 @@
 # Anatomy Atlas 3D — Interactive Clinical Human Anatomy Platform
 # أطلس التشريح البشري ثلاثي الأبعاد — التحميل والتشغيل بضغطة واحدة
 
+> **نسخة تجريبية على فرع منفصل** · [خطوات التجربة والتغييرات والحدود العلمية](FREE_PREVIEW.md). روابط التحميل أدناه تخص الإصدار المنشور.
+>
+> [Preview instructions, sources and limitations](FREE_PREVIEW.md). The installers below are for the published release.
+
 ---
 
 ## تحميل البرنامج بضغطة واحدة (بدون خبرة تقنية أو GitHub) | One-Click Download
@@ -22,8 +26,8 @@
 ## Key Features / المميزات الرئيسية
 
 1. **Tab 1 — `3D Master Atlas` (الأطلس الرئيسي ثلاثي الأبعاد)**
-   - **6 Complete Anatomical Systems:** Skeletal (`980` meshes), Muscular (`853` meshes), Visceral Organs (`301` meshes), Cardiovascular (`676` meshes), Nervous (`708` meshes), and Integumentary (`750` meshes) from Z-Anatomy plus **73 NIH Human Reference Atlas (HRA)** high-detail organs (`5,784` audited meshes total).
-   - **Biological Sex Dimorphism (`MALE ♂` / `FEMALE ♀`):** Strictly segregated reproductive and mammary anatomy with anatomical pose isolation and zero cross-dataset clipping.
+   - **6 Anatomical Systems:** Skeletal (`980` meshes), Muscular (`853` meshes), Visceral Organs (`301` meshes), Cardiovascular (`676` meshes), Nervous (`708` meshes), and Integumentary (`750` meshes) from Z-Anatomy plus **73 NIH Human Reference Atlas (HRA)** high-detail organs (`5,784` audited meshes total).
+   - **Biological Sex Dimorphism (`MALE ♂` / `FEMALE ♀`):** The female preview uses a registered pelvic and intestinal reference. Some layers remain shared and alignment is approximate.
    - **Surgical Dissection & Real-Time Cross-Section Slicer:** Interactive Axial, Sagittal, and Coronal WebGL clipping planes, **Cohesive Macro-Unit Explode View**, mesh peeling/isolation, and BVH-accelerated sub-millimeter raycasting.
    - **Clinical Relief GLSL Shader:** Real-time WebGL2 screen-space curvature and Fresnel relief shader (`src/utils/clinicalReliefShader.ts`) enhancing gyri/sulci, muscle striations, bone tuberosities, and vascular branching at 60 FPS.
    - **Bilingual Inspector & Live References:** English, **IFAA Terminologia Anatomica (`TA98` / `TA2`)** Latin nomenclature, and **WHO Unified Medical Dictionary** Arabic (`العربية`) clinical documentation, paired with textbook knowledge and live `AR Wiki ↗`, `EN Wiki ↗`, and `TA98 / Wikidata ↗` links.
@@ -39,10 +43,10 @@
 
 ## Clinical Accuracy Audit / التحقق والتدقيق التشريحي
 
-All `5,784` 3D meshes, laterality rules (`±X` Standard Anatomical Position), visceral peritoneal noise filters, cohesive explode clusters, sex-dimorphism boundaries, and `67` core clinical entries pass automated verification with **0 failures** (`TOTAL AUDIT FAILURES: 0`).
+Run both checks below for the preview. They report outstanding identifier mappings separately from software errors. The earlier audit report covers a different model set.
 
-- Audit Script: [`scripts/medicalProfessorAudit.mjs`](./scripts/medicalProfessorAudit.mjs)
-- Full Bilingual Audit Report: [`MEDICAL_ACCURACY_AUDIT_REPORT.md`](./MEDICAL_ACCURACY_AUDIT_REPORT.md)
+- [Base data checks](scripts/medicalProfessorAudit.mjs)
+- [Female geometry, landmark and term checks](scripts/testFreeAtlas.mjs)
 
 ```bash
 npm run audit:medical

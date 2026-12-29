@@ -36,12 +36,10 @@ import {
 } from '../../utils/explodeClusters';
 import {
   calibrateFemaleZAnatomyMaterials,
-  computeCohesivePelvicTransform,
   computeFilteredRawOrganBox,
   computeMammaryGlandTransform,
   FEMALE_MAMMARY_ORGAN_IDS,
   FEMALE_NOISE_SUBMESH_REGEX,
-  FEMALE_PELVIC_ORGAN_IDS,
 } from '../../utils/femaleZAnatomyRegistration';
 import type { NihOrganSceneItem } from '../../services/nihSceneService';
 import { matchLandmarksForOrgan, type HraSurgicalLandmarkGlb } from '../../services/hraLandmarkService';
@@ -60,41 +58,6 @@ interface FemaleOrganSpec {
 }
 
 const FEMALE_ORGAN_SPECS: readonly FemaleOrganSpec[] = [
-  {
-    id: 'uterus-female',
-    label: 'Uterus',
-    ta98Code: 'A09.1.03.001',
-    defaultLocalPath: '/models/nih/female/uterus-female.glb',
-    side: 'Unpaired',
-  },
-  {
-    id: 'ovary-female-left',
-    label: 'Left Ovary',
-    ta98Code: 'A09.1.01.001',
-    defaultLocalPath: '/models/nih/female/ovary-female-left.glb',
-    side: 'Left',
-  },
-  {
-    id: 'ovary-female-right',
-    label: 'Right Ovary',
-    ta98Code: 'A09.1.01.001',
-    defaultLocalPath: '/models/nih/female/ovary-female-right.glb',
-    side: 'Right',
-  },
-  {
-    id: 'fallopian-tube-female-left',
-    label: 'Left Fallopian Tube (Uterine Tube)',
-    ta98Code: 'A09.1.02.001',
-    defaultLocalPath: '/models/nih/female/fallopian-tube-female-left.glb',
-    side: 'Left',
-  },
-  {
-    id: 'fallopian-tube-female-right',
-    label: 'Right Fallopian Tube (Uterine Tube)',
-    ta98Code: 'A09.1.02.001',
-    defaultLocalPath: '/models/nih/female/fallopian-tube-female-right.glb',
-    side: 'Right',
-  },
   {
     id: 'mammary-gland-female-left',
     label: 'Left Mammary Gland',
@@ -362,7 +325,6 @@ export const FemaleZAnatomyOrgansGroup: React.FC<
   FemaleZAnatomyOrgansGroupProps
 > = ({ visible = true, nihOrgans, atlasAssemblyGroupRef, onCatalogUpdated }) => {
   const rootGroupRef = useRef<THREE.Group>(null);
-  const pelvicGroupRef = useRef<THREE.Group>(null);
   const mammaryLeftGroupRef = useRef<THREE.Group>(null);
   const mammaryRightGroupRef = useRef<THREE.Group>(null);
 
@@ -428,7 +390,7 @@ export const FemaleZAnatomyOrgansGroup: React.FC<
     };
   }, []);
 
-  // Dynamically anchor & register all 7 female organs inside Z-Anatomy coordinates once loaded
+  // Dynamically anchor & register both mammary glands inside Z-Anatomy coordinates once loaded
   useEffect(() => {
     const pieces = loadedPiecesRef.current;
     if (pieces.size === 0) return;
@@ -441,28 +403,7 @@ export const FemaleZAnatomyOrgansGroup: React.FC<
 
     const assemblyRoot = atlasAssemblyGroupRef.current;
 
-    // 1. Cohesive 5-organ pelvic group transform (`Uterus + Ovaries L/R + Fallopian Tubes L/R`)
-    const pelvicUnionBox = new THREE.Box3();
-    for (const id of FEMALE_PELVIC_ORGAN_IDS) {
-      const piece = pieces.get(id);
-      if (piece && !piece.rawBox.isEmpty()) {
-        pelvicUnionBox.union(piece.rawBox);
-      }
-    }
-    const bladderWorldBox = findLandmarkBox(assemblyRoot, (n) =>
-      /urinary[\s_]*bladder/i.test(n)
-    );
-    if (!pelvicUnionBox.isEmpty() && pelvicGroupRef.current) {
-      const pelvicTx = computeCohesivePelvicTransform(
-        pelvicUnionBox,
-        bladderWorldBox
-      );
-      pelvicGroupRef.current.position.copy(pelvicTx.position);
-      pelvicGroupRef.current.scale.copy(pelvicTx.scale);
-      pelvicGroupRef.current.updateMatrixWorld(true);
-    }
-
-    // 2. Mammary gland L/R transforms (`Pectoralis Major` anterior thoracic wall anchor)
+    // Mammary gland L/R transforms (`Pectoralis Major` anterior thoracic wall anchor)
     const pecLeftBox = findLandmarkBox(assemblyRoot, (n) =>
       /pectoralis[\s_]*major.*left/i.test(n)
     );
@@ -503,7 +444,7 @@ export const FemaleZAnatomyOrgansGroup: React.FC<
     }
 
     anchoredVersionRef.current = mountVersion;
-    if (bladderWorldBox || pecLeftBox || pecRightBox) {
+    if (pecLeftBox || pecRightBox) {
       hasRealLandmarksRef.current = true;
     }
 
@@ -565,7 +506,6 @@ export const FemaleZAnatomyOrgansGroup: React.FC<
     if (pieces.size === 0) return;
 
     const explodeCtx = { activeAtlasPreset, activeSystems };
-    pelvicGroupRef.current?.updateWorldMatrix(true, true);
     mammaryLeftGroupRef.current?.updateWorldMatrix(true, true);
     mammaryRightGroupRef.current?.updateWorldMatrix(true, true);
 
@@ -704,13 +644,6 @@ export const FemaleZAnatomyOrgansGroup: React.FC<
     invalidate,
   ]);
 
-  const pelvicSpecs = useMemo(
-    () =>
-      FEMALE_ORGAN_SPECS.filter((s) =>
-        (FEMALE_PELVIC_ORGAN_IDS as readonly string[]).includes(s.id)
-      ),
-    []
-  );
   const mammaryLeftSpec = useMemo(
     () =>
       FEMALE_ORGAN_SPECS.find(
@@ -732,23 +665,6 @@ export const FemaleZAnatomyOrgansGroup: React.FC<
       visible={visible && activeSystems.visceral}
       name="Female_ZAnatomy_Internal_Organs"
     >
-      <group
-        ref={pelvicGroupRef}
-        name="Female_Pelvic_Visceral_Complex"
-      >
-        {pelvicSpecs.map((spec) => (
-          <Suspense key={spec.id} fallback={null}>
-            <FemaleOrganPieceLoader
-              spec={spec}
-              url={nihUrlMap.get(spec.id) || spec.defaultLocalPath}
-              landmarksCatalog={landmarksCatalog}
-              onLoaded={handlePieceLoaded}
-              onDisposed={handlePieceDisposed}
-            />
-          </Suspense>
-        ))}
-      </group>
-
       <group
         ref={mammaryLeftGroupRef}
         name="Female_Mammary_Gland_Left"

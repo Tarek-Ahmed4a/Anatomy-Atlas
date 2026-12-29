@@ -1,3 +1,6 @@
+import { atlasTerm } from './termLookup';
+import { referenceTerm, referenceContext } from './referenceTerms';
+import { muscleIdentity } from './muscleIdentities';
 import type { AnatomicalSystem } from '../store/useAnatomyStore';
 import { resolveTextbookEntry } from '../services/textbookKnowledgeService';
 import type { AnatomicalClinicalProfile } from '../types/medicalData';
@@ -685,7 +688,7 @@ const BASELINE_DICTIONARY: Record<string, BaselineEntry> = {
     cleanNameEn: 'Skin (Cutis / Epidermis & Dermis)',
     cleanNameAr: 'الجلد (البشرة والأدمة)',
     latinName: 'Cutis (Integumentum commune)',
-    ta98Code: 'A16.0.00.001',
+    ta98Code: 'A16.0.00.002',
     fmaId: 'FMA:7163',
     system: 'integumentary',
     wikiSearchTitleEn: 'Human skin',
@@ -4373,21 +4376,9 @@ const ENTRY_ALIASES: Record<string, string> = {
   soleus: 'soleus',
   quadriceps: 'quadriceps rectus femoris',
   'quadriceps femoris': 'quadriceps rectus femoris',
-  'vastus intermedius': 'quadriceps rectus femoris',
   hamstrings: 'biceps femoris hamstrings',
   'biceps femoris': 'biceps femoris hamstrings',
-  iliacus: 'iliopsoas',
-  'psoas major': 'iliopsoas',
-  'psoas minor': 'iliopsoas',
-  'adductor brevis': 'adductor longus',
-  'gluteus minimus': 'gluteus medius',
-  'teres minor': 'infraspinatus',
-  'rhomboid minor': 'rhomboid major',
-  coracobrachialis: 'biceps brachii',
-  popliteus: 'tibialis anterior',
-  'fibularis brevis': 'fibularis longus',
   'peroneus longus': 'fibularis longus',
-  'peroneus brevis': 'fibularis longus',
   brachioradialis: 'brachioradialis',
   'radius ulna': 'radius',
   'rib cage': 'thoracic cage',
@@ -4463,6 +4454,9 @@ const LEGITIMATE_ROOT_TA98_CODES = new Set([
   'A13.0.00.001',
   'A14.0.00.001',
   'A16.0.00.001',
+  'A16.0.00.002', // Skin
+  'A16.0.00.016', // Hairs of head
+  'A16.0.00.022', // Pubic hairs
 ]);
 
 export function cleanTextbookArtifactText(text?: string | null): string {
@@ -4529,18 +4523,12 @@ function pickCleanTextbookField(
   return fallbackVal;
 }
 
-function pickResolvedTa98Code(
-  partCode?: string,
-  entryCode?: string
-): string {
-  const isFallbackHash =
-    !partCode ||
-    partCode === 'TA98 Pending' ||
-    (/\.0\.00\.\d{3}$/.test(partCode) && !LEGITIMATE_ROOT_TA98_CODES.has(partCode));
-  if (!isFallbackHash && partCode) {
-    return partCode;
+// A regional match may supply context, never an identifier for a different structure.
+function pickResolvedTa98Code(partCode?: string): string {
+  if (!partCode || (/\.0\.00\.\d{3}$/.test(partCode) && !LEGITIMATE_ROOT_TA98_CODES.has(partCode))) {
+    return 'TA98 Pending';
   }
-  return entryCode || partCode || 'TA98 Pending';
+  return partCode;
 }
 
 interface RegionalClinicalGuidance {
@@ -5457,6 +5445,8 @@ export function translateAnatomicalTermToArabic(
   const { canonicalName } = extractCanonicalMedicalTerm(cleanNameEn);
   const normalizedKey = canonicalName.toLowerCase();
 
+  const muscle = muscleIdentity(normalizedKey);
+  if (muscle) return formatArabicNameWithLaterality(muscle.arabic, laterality);
   const exactAliasKey = ENTRY_ALIASES[normalizedKey] ?? normalizedKey;
   const exactDict = BASELINE_DICTIONARY[exactAliasKey];
   if (exactDict) {
@@ -5538,42 +5528,78 @@ export interface ResolvedBaseline {
  * using verified baseline entries, canonical headword matching, or intelligent compound
  * Arabic translation for granular Allen/NIH sub-meshes.
  */
-function inferRegionalTa98Fallback(part: AnatomicalPartInfo): string {
-  const txt = `${part.cleanName} ${part.latinName}`.toLowerCase();
-  if (/\b(incisor|canine|premolar|molar|tooth|teeth|gingiva)\b/.test(txt)) {
-    return 'A05.1.03.001';
+export function resolveClinicalBaseline(part: AnatomicalPartInfo): ResolvedBaseline {
+  const result = resolveProfile(part);
+  const ref = referenceTerm(part.cleanName);
+  const matched = atlasTerm(part.cleanName, part.system);
+  if (matched && !ref && !muscleIdentity(part.cleanName)) {
+    result.profile.ta98Code = matched.code;
   }
-  if (/\b(eyelash|eyebrow|palpebr|cornea|lacrimal|sclera)\b/.test(txt)) {
-    return 'A15.2.07.001';
+  if (ref) {
+    // Keep per-structure fields and external lookups independent of the parent organ.
+    const title = stripLateralityWords(part.cleanName);
+    const profile = result.profile;
+    const context = referenceContext(title);
+    if (context) {
+      profile.region = context.region;
+      if (!profile.textbookRefCitation) {
+        profile.summaryEn = context.en;
+        profile.summaryAr = context.ar;
+        profile.source = 'clinical-baseline';
+        profile.bookSourceLabel = undefined;
+      }
+    }
+    profile.cleanNameAr = formatArabicNameWithLaterality(ref[0], part.laterality);
+    profile.cleanNameEn = part.cleanName;
+    profile.latinName = ref[1] ?? part.cleanName;
+    profile.ta98Code = ref[2] ?? 'TA98 Pending';
+    result.wikiSearchTerm = title;
+    result.fallbackArTitle = ref[0];
+    result.searchCandidates = [title];
+    profile.wikipediaUrlEn = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g,'_'));
+    profile.wikipediaUrlAr = 'https://ar.wikipedia.org/wiki/' + encodeURIComponent(ref[0].replace(/ /g,'_'));
   }
-  if (/\b(vertebra|cervical|thoracic|lumbar|atlas|axis|sacr|coccy|intervertebral)\b/.test(txt)) {
-    return 'A02.2.01.001';
-  }
-  if (/\b(rib|costal|stern|manubrium|xiphoid)\b/.test(txt)) {
-    return 'A02.3.01.001';
-  }
-  if (/\b(carpal|scaphoid|lunate|triquetr|pisiform|trapezium|trapezoid|capitate|hamate|metacarp|finger|thumb)\b/.test(txt)) {
-    return 'A02.4.08.001';
-  }
-  if (/\b(tarsal|calcane|talus|navicular|cuboid|cuneiform|metatars|toe|halluc)\b/.test(txt)) {
-    return 'A02.5.08.001';
-  }
-  const bySystem: Record<AnatomicalSystem, string> = {
-    integumentary: 'A16.0.00.001',
-    skeletal: 'A02.1.00.001',
-    muscular: 'A04.1.00.001',
-    visceral: 'A05.4.01.001',
-    cardiovascular: 'A12.2.00.001',
-    nervous: 'A14.2.00.001',
-  };
-  return bySystem[part.system];
+  return result;
 }
 
-export function resolveClinicalBaseline(
+function resolveProfile(
   part: AnatomicalPartInfo
 ): ResolvedBaseline {
   const { canonicalName, headword, searchCandidates } =
     extractCanonicalMedicalTerm(part.cleanName);
+
+  const muscle = muscleIdentity(part.cleanName);
+  if (muscle) {
+    const hit = resolveTextbookEntry(muscle.name, muscle.latinName, 'muscular');
+    const tb = hit?.entry;
+    const title = muscle.name + ' muscle';
+    const origin = muscle.origin ?? pickCleanTextbookField(tb?.origin);
+    const insertion = muscle.insertion ?? pickCleanTextbookField(tb?.insertion);
+    return {
+      wikiSearchTerm: title,
+      searchCandidates: [title, muscle.name],
+      fallbackArTitle: muscle.arabic,
+      profile: {
+        id: part.rawName || part.meshUuid,
+        cleanNameEn: formatEnglishNameWithLaterality(muscle.name, part.laterality),
+        cleanNameAr: formatArabicNameWithLaterality(muscle.arabic, part.laterality),
+        latinName: muscle.latinName, ta98Code: muscle.code,
+        system: 'muscular', laterality: part.laterality,
+        region: tb?.region, muscleGroup: tb?.muscleGroup,
+        summaryEn: origin && insertion ? [origin, insertion].join(' → ') : muscle.action,
+        summaryAr: muscle.arabic + ' — ' + muscle.actionAr,
+        primaryFunctionEn: muscle.action, primaryFunctionAr: muscle.actionAr,
+        origin, insertion, action: muscle.action,
+        arterialSupply: muscle.artery ?? pickCleanTextbookField(tb?.arterialSupply) ?? '—',
+        venousDrainage: pickCleanTextbookField(tb?.venousDrainage) ?? '—',
+        innervation: muscle.nerve ?? pickCleanTextbookField(tb?.innervation) ?? '—',
+        clinicalNotesEn: pickCleanTextbookField(tb?.clinicalNotesEn) ?? '—',
+        clinicalNotesAr: '—', netterPlates: tb?.netterPlates,
+        bookSourceLabel: hit?.bookSourceLabel, textbookRefCitation: hit?.citationLabel,
+        source: hit ? 'textbook-primary' : 'clinical-baseline',
+      },
+    };
+  }
 
   const compoundExactKey = part.cleanName
     .replace(/[_\-.]+/g, ' ')
@@ -5592,11 +5618,15 @@ export function resolveClinicalBaseline(
   const singularKey = baseKey.replace(/s$/, '');
   const resolvedSingularKey = ENTRY_ALIASES[singularKey] ?? singularKey;
 
-  const textbookHit = resolveTextbookEntry(
-    part.cleanName,
-    part.latinName,
-    part.system
-  );
+  const reference = referenceTerm(part.cleanName);
+  const hit = resolveTextbookEntry(part.cleanName, part.latinName, part.system);
+  const exactName = stripLateralityWords(part.cleanName).toLowerCase();
+  const textbookHit = reference && (
+    !hit?.hasSubstantiveTextbookContent ||
+    hit.entry.canonicalNameEn.toLowerCase() !== exactName ||
+    hit.entry.system !== part.system ||
+    !/abdomen|pelvis|perineum/i.test(hit.entry.region)
+  ) ? null : hit;
   const tb = textbookHit?.entry;
 
   const entry =
@@ -5749,8 +5779,8 @@ export function resolveClinicalBaseline(
         cleanNameEn: part.cleanName,
         cleanNameAr: safeArName,
         latinName: part.latinName || headEntry.latinName,
-        ta98Code: pickResolvedTa98Code(part.ta98Code, headEntry.ta98Code),
-        fmaId: headEntry.fmaId,
+        ta98Code: pickResolvedTa98Code(part.ta98Code),
+
         system: part.system,
         laterality: part.laterality,
         region: pickCleanTextbookField(tb?.region, headEntry.region),
@@ -5803,10 +5833,7 @@ export function resolveClinicalBaseline(
     canonicalName || stripLateralityWords(part.cleanName) || part.cleanName;
   const regional = resolveRegionalClinicalGuidance(part);
   const hasRichTb = Boolean(tb && textbookHit);
-  const regionalTa98 = pickResolvedTa98Code(
-    part.ta98Code,
-    inferRegionalTa98Fallback(part)
-  );
+  const regionalTa98 = pickResolvedTa98Code(part.ta98Code);
   const cleanSummaryEn = pickCleanTextbookField(
     tb?.summaryEn,
     `${part.cleanName} (${part.latinName}) is an anatomical structure localized to the ${regional.regionEn} within the ${part.system} system.`

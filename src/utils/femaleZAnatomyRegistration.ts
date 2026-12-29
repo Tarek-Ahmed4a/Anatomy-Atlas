@@ -1,29 +1,9 @@
 import * as THREE from 'three';
 
-export const FEMALE_PELVIC_ORGAN_IDS = [
-  'uterus-female',
-  'ovary-female-left',
-  'ovary-female-right',
-  'fallopian-tube-female-left',
-  'fallopian-tube-female-right',
-] as const;
-
 export const FEMALE_MAMMARY_ORGAN_IDS = [
   'mammary-gland-female-left',
   'mammary-gland-female-right',
 ] as const;
-
-export const FEMALE_ZANATOMY_ORGAN_IDS = [
-  ...FEMALE_PELVIC_ORGAN_IDS,
-  ...FEMALE_MAMMARY_ORGAN_IDS,
-] as const;
-
-export const FEMALE_ZANATOMY_ORGAN_ID_SET: ReadonlySet<string> = new Set(
-  FEMALE_ZANATOMY_ORGAN_IDS
-);
-
-export const PELVIC_FALLBACK_ANCHOR = new THREE.Vector3(0.0, 0.838, 0.016);
-export const PELVIC_TARGET_SPAN_X = 0.115;
 
 export const MAMMARY_FALLBACK_ANCHOR_LEFT = new THREE.Vector3(
   0.086,
@@ -49,42 +29,6 @@ export interface RigidTransformResult {
   scale: THREE.Vector3;
   anchor: THREE.Vector3;
   rawCenter: THREE.Vector3;
-}
-
-/**
- * Computes ONE cohesive rigid similarity transform for all 5 NIH female pelvic organs
- * (`uterus`, `ovary L/R`, `fallopian tube L/R`) so fallopian isthmuses stay seamlessly
- * docked to the uterine cornua and infundibula clasp the ovaries cleanly inside the
- * Z-Anatomy pelvic cavity (`X = 0.000m, Y = 0.838m, Z = +0.016m`).
- */
-export function computeCohesivePelvicTransform(
-  combinedRawBox: THREE.Box3,
-  bladderWorldBox?: THREE.Box3 | null
-): RigidTransformResult {
-  const rawSize = combinedRawBox.getSize(new THREE.Vector3());
-  const rawCenter = combinedRawBox.getCenter(new THREE.Vector3());
-  const uniformScale = PELVIC_TARGET_SPAN_X / Math.max(rawSize.x, 0.01);
-
-  const anchor = PELVIC_FALLBACK_ANCHOR.clone();
-  if (bladderWorldBox && !bladderWorldBox.isEmpty()) {
-    const bc = bladderWorldBox.getCenter(new THREE.Vector3());
-    anchor.set(
-      THREE.MathUtils.clamp(bc.x, -0.008, 0.008),
-      THREE.MathUtils.clamp(bc.y - 0.0456, 0.822, 0.854),
-      THREE.MathUtils.clamp(bc.z + 0.0145, 0.006, 0.026)
-    );
-  }
-
-  const position = anchor
-    .clone()
-    .addScaledVector(rawCenter, -uniformScale);
-
-  return {
-    position,
-    scale: new THREE.Vector3(uniformScale, uniformScale, uniformScale),
-    anchor,
-    rawCenter,
-  };
 }
 
 /**
