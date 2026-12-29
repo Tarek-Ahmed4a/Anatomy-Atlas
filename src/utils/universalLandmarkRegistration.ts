@@ -189,7 +189,7 @@ const CROSS_ORGAN_RULES: readonly CrossOrganMappingRule[] = [
   },
 ];
 
-// Female pelvic & mammary HRA organs mount natively inside FemaleZAnatomyOrgansGroup
+// Female pelvic and mammary HRA organs load with the native visceral layer
 // when viewing Z-Anatomy in Female mode, so exclude them from duplicate cross-registration.
 const FEMALE_NATIVE_GROUP_ORGAN_KEYS = new Set([
   'uterus',

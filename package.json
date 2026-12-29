@@ -18,7 +18,7 @@
     "assets:compress": "node scripts/compressAssetsLossless.mjs",
     "prepare:assets": "node scripts/prepareGitSafeAssets.mjs",
     "reassemble:assets": "node scripts/reassembleLargeAssets.mjs",
-    "audit:medical": "node scripts/medicalProfessorAudit.mjs && node scripts/testFreeAtlas.mjs",
+    "audit:medical": "node scripts/medicalProfessorAudit.mjs && node scripts/testFreeAtlas.mjs && node scripts/testFemalePreview.mjs",
     "fetch:bodies": "node scripts/fetchNihBodies.mjs",
     "fetch:sketchfab": "node scripts/fetchSketchfabAnatomy.mjs",
     "setup:books": "node scripts/setupPdfBooks.mjs"

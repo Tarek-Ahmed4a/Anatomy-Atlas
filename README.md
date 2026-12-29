@@ -1,9 +1,9 @@
 # Anatomy Atlas 3D — Interactive Clinical Human Anatomy Platform
 # أطلس التشريح البشري ثلاثي الأبعاد — التحميل والتشغيل بضغطة واحدة
 
-> **نسخة تجريبية على فرع منفصل** · [خطوات التجربة والتغييرات والحدود العلمية](FREE_PREVIEW.md). روابط التحميل أدناه تخص الإصدار المنشور.
+> **نسخة تجريبية على فرع منفصل** · [خطوات التجربة والتغييرات والحدود العلمية](FEMALE_PREVIEW.md). روابط التحميل أدناه تخص الإصدار المنشور.
 >
-> [Preview instructions, sources and limitations](FREE_PREVIEW.md). The installers below are for the published release.
+> [Preview instructions, sources and limitations](FEMALE_PREVIEW.md). The installers below are for the published release.
 
 ---
 

@@ -1,3 +1,5 @@
+> For the current female reconstruction, see [Preview 1](FEMALE_PREVIEW.md). The instructions below describe the earlier branch.
+
 # Free atlas preview
 
 نسخة تجريبية على فرع منفصل. روابط التحميل في صفحة الإصدارات تخص النسخة المنشورة. لتجربة التعديلات شغّل الفرع محليًا.

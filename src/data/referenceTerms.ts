@@ -2,6 +2,20 @@
 // without an exact match uncoded rather than assigning the whole organ's ID.
 type Entry = [arabic: string, latin?: string, code?: string];
 const terms: Record<string, Entry> = {
+  'mammary adipose tissue': ['النسيج الدهني للثدي'],
+  'areolar tubercles': ['حديبات الهالة'],
+  nipple: ['حلمة الثدي'],
+  areola: ['هالة الثدي'],
+  'mammary lobes': ['فصوص الغدة الثديية'],
+  'main lactiferous ducts': ['القنوات اللبنية الرئيسية'],
+  'main lactiferous sinuses': ['الجيوب اللبنية الرئيسية'],
+  'suspensory ligaments of breast': ['الأربطة المعلقة للثدي'],
+  'ilium compact bone': ['العظم الكثيف للحرقفة'],
+  'ilium spongy bone': ['العظم الإسفنجي للحرقفة'],
+  'pubis compact bone': ['العظم الكثيف للعانة'],
+  'pubis spongy bone': ['العظم الإسفنجي للعانة'],
+  'ischium compact bone': ['العظم الكثيف للإسك'],
+  'ischium spongy bone': ['العظم الإسفنجي للإسك'],
   vagina: ['المهبل', 'Vagina', 'A09.1.04.001'],
   'cervicovaginal junction': ['الوصلة بين عنق الرحم والمهبل'],
   'ampulla of uterine tube': ['أمبولة البوق الرحمي', 'Ampulla tubae uterinae', 'A09.1.02.006'],
@@ -59,6 +73,8 @@ export function referenceTerm(name: string): Entry | undefined {
 // Regional context only. A wall, opening or ligament must not inherit the
 // function, vascular supply or clinical advice of a different search hit.
 const context: [RegExp, string, string, string][] = [
+  [/mammary|nipple|areola|lactiferous|of breast/, 'Thorax', 'Glandular tissue and fat lie superficial to the pectoral fascia. Lactiferous ducts open at the nipple.', 'تقع الأنسجة الغدية والدهون أمام اللفافة الصدرية، وتفتح القنوات اللبنية عند الحلمة.'],
+  [/^(ilium|pubis|ischium) (compact|spongy) bone/, 'Pelvis', 'The ilium, ischium and pubis form the hip bone. The model separates compact and spongy bone.', 'تشكّل الحرقفة والإسك والعانة عظم الورك. يعرض النموذج العظم الكثيف والإسفنجي بشكل منفصل.'],
   [/body of uterus/, 'Pelvis', 'The uterine body lies between the fundus and the isthmus. The bladder lies anterior to the uterus and the rectum posterior to it.', 'يقع جسم الرحم بين القاع والبرزخ. تقع المثانة أمام الرحم والمستقيم خلفه.'],
   [/uterine artery/, 'Pelvis', 'The uterine artery supplies the uterus and passes above the ureter near the cervix.', 'يغذي الشريان الرحمي الرحم ويمر فوق الحالب بالقرب من عنق الرحم.'],
   [/uterine vein/, 'Pelvis', 'The uterine venous plexus drains through uterine veins into the internal iliac veins.', 'تصرّف الأوردة الرحمية الدم من الضفيرة الوريدية الرحمية إلى الأوردة الحرقفية الداخلية.'],

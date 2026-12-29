@@ -52,7 +52,7 @@ for(const name of ['Female urethra','VH_F_Urethra','urethra_female','male urethr
 }
 const positions=new Map();
 for(const system of ['visceral','cardiovascular']){
-  const nodes=await glb('hra-pelvis/'+system);
+  const nodes=(await glb('female-preview/'+system)).filter(n=>!/mammary|areola|nipple|lactiferous|breast/i.test(n.getName()));
   assert.equal(nodes.length,system==='visceral'?58:4);
   for(const n of nodes){
     const name=n.getName();

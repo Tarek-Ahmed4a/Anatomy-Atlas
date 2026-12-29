@@ -1,3 +1,4 @@
+import { attachFemaleReference } from '../../utils/femalePreview';
 import React, {
   Component,
   Suspense,
@@ -64,7 +65,6 @@ import {
 } from './NihManifestOrgan';
 import { registerCustomGlbExtensions } from '../../utils/gltfSpecularGlossinessExtension';
 import { SlicingPlaneGizmo } from './SlicingPlaneGizmo';
-import { FemaleZAnatomyOrgansGroup } from './FemaleZAnatomyOrgansGroup';
 import {
   HraLandmarkOverlayList,
   useHraSurgicalLandmarksCatalog,
@@ -142,7 +142,7 @@ class GLBErrorBoundary extends Component<
   }
 }
 
-const ATLAS_PROCESSING_REV = 6;
+const ATLAS_PROCESSING_REV = 7;
 
 const SURFACE_SHELL_REGEX =
   /(?:^|[_\s.\-/])(skin|cutis|epiderm|dermis|integument|surface[_\s]*region|region[_\s]*of|regions[_\s]*of|body[_\s]*mesh|human[_\s]*body|mannequin|head[_\s]*skin|face[_\s]*skin|face|scalp|hair|hairs|eyebrow|eyelash|eyelashes|nail|fascia[_\s]*superficialis|subcutaneous|tela[_\s]*subcutanea|adipose|fat|philtrum|nasolabial|mentolabial|labial[_\s]*commissure|angle[_\s]*of[_\s]*mouth|tubercle[_\s]*of[_\s]*upper[_\s]*lip|buccal[_\s]*region|oral[_\s]*region|mental[_\s]*region|nasal[_\s]*region|frontal[_\s]*region|orbital[_\s]*region|zygomatic[_\s]*region|infra-?orbital[_\s]*region|parietal[_\s]*region|temporal[_\s]*region|occipital[_\s]*region|auricular[_\s]*region|gluteal[_\s]*region|hip[_\s]*region|urogenital[_\s]*region|heel[_\s]*region|metatarsal[_\s]*region)(?=$|[_\s.\-/])/i;
@@ -169,19 +169,6 @@ function isIntegumentaryOuterShell(
   }
   return SURFACE_SHELL_REGEX.test(joined);
 }
-
-const PELVIC_GIRDLE_REGEX =
-  /(?:^|[\s_])(hip[\s_]+bone|sacrum|coccyx|pubic[\s_]+symphysis|interpubic[\s_]+disc|superior[\s_]+pubic[\s_]+ligament|inferior[\s_]+pubic[\s_]+ligament|obturator[\s_]+membrane)(?=$|[\s_])/i;
-
-// Z-Anatomy raw centimeter-space pelvic widening when female skeletal dimorphism is active
-const FEMALE_PELVIS_SCALE_X = 1.055;
-const FEMALE_PELVIS_SCALE_Z = 1.025;
-const FEMALE_PELVIS_PIVOT_Z_CM = -1.8;
-const FEMALE_PELVIS_PIVOT_OFFSET = new THREE.Vector3(
-  0,
-  0,
-  (1 - FEMALE_PELVIS_SCALE_Z) * FEMALE_PELVIS_PIVOT_Z_CM
-);
 
 function resolveOrganGroupId(
   mesh: THREE.Mesh,
@@ -1390,21 +1377,17 @@ export function isNoisyZAnatomyVisceralMesh(
   return false;
 }
 
-// Only these Z-Anatomy meshes are superseded by the female reference in this frame.
-// Keep the Z kidneys, renal pelves, duodenum and surrounding structures.
-const replacedViscera = /^(?:Jejunum|(?:Ascending|Descending|Transverse|Sigmoid)_colon|Vermiform_appendix|(?:Omental|Free|Mesocolic)_taenia|Ureter_(?:Left|Right)|Urinary_bladder|Urethra)(?:_\d+)?$/i;
-
 const SketchfabSystemGlbContent: React.FC<{
   entry: SketchfabManifestModel;
   onSceneReady: () => void;
 }> = ({ entry, onSceneReady }) => {
   const { invalidate } = useThree();
   const biologicalSex = useAnatomyStore((s) => s.biologicalSex);
-  const addFemaleReference = biologicalSex === 'female' &&
-    (entry.id === 'zanatomy-visceral' || entry.id === 'zanatomy-cardiovascular');
-  const urls = [resolveAssetUrl(entry.localPath)];
-  if (addFemaleReference) urls.push(resolveAssetUrl('/models/hra-pelvis/' + entry.system + '.glb'));
-  // Load both before changing the displayed set. Never place the older organs on top.
+  const usePreview = biologicalSex === 'female' && entry.alignment.useSharedOrigin &&
+    ['skeletal', 'visceral', 'cardiovascular', 'integumentary'].includes(entry.system);
+  // Female skin is a complete surface, not a second shell on top of the original.
+  const previewUrl = resolveAssetUrl('/models/female-preview/' + entry.system + '.glb');
+  const urls = [resolveAssetUrl(entry.localPath), ...(usePreview ? [previewUrl] : [])];
   const [gltf, reference] = useGLTF(urls, true, true, registerCustomGlbExtensions);
   const registry = useSceneMeshRegistry();
   const clippingPlane = useClippingPlane();
@@ -1427,16 +1410,7 @@ const SketchfabSystemGlbContent: React.FC<{
     useMemo(() => {
       void ATLAS_PROCESSING_REV;
       const clone = gltf.scene.clone(true);
-      if (reference) {
-        if (entry.system === 'visceral') {
-          const superseded: THREE.Object3D[] = [];
-          clone.traverse(obj => {
-            if (replacedViscera.test(obj.name)) superseded.push(obj);
-          });
-          superseded.forEach(obj => obj.removeFromParent());
-        }
-        clone.add(reference.scene.clone(true));
-      }
+      if (reference) attachFemaleReference(clone, entry.system, reference.scene);
       if (entry.alignment.rotationEuler) {
         clone.rotation.set(...entry.alignment.rotationEuler);
       }
@@ -1489,7 +1463,6 @@ const SketchfabSystemGlbContent: React.FC<{
         isMaleOnly: boolean;
         isFemaleOnly: boolean;
         isMaleBladder: boolean;
-        isPelvicGirdle: boolean;
         spatialBounds: {
           center: THREE.Vector3;
           maxZ: number;
@@ -1606,11 +1579,11 @@ const SketchfabSystemGlbContent: React.FC<{
 
         if (
           entry.system === 'integumentary' ||
-          isIntegumentaryOuterShell(
+          (!mesh.userData.previewFemale && isIntegumentaryOuterShell(
             [readableName, hierarchyName],
             matName,
             entry.alignment.isFullBody ? meshNormHeight : 0
-          )
+          ))
         ) {
           meshSystem = 'integumentary';
           if (entry.alignment.useSharedOrigin) {
@@ -1635,17 +1608,12 @@ const SketchfabSystemGlbContent: React.FC<{
           }
         }
 
-        const fromFemaleDonor = Boolean(reference && mesh.userData.hraId);
+        const fromFemaleDonor = Boolean(mesh.userData.previewFemale);
         const isMaleOnly = !fromFemaleDonor && isMaleOnlyMesh(mesh, spatialBounds);
         const isFemaleOnly = fromFemaleDonor || isFemaleOnlyMesh(mesh);
         const isMaleBladder = /\burinary[\s_]+bladder\b/i.test(
           `${hierarchyName} ${organGroupId}`
         );
-        const isPelvicGirdle =
-          Boolean(entry.alignment.useSharedOrigin) &&
-          entry.system === 'skeletal' &&
-          PELVIC_GIRDLE_REGEX.test(`${hierarchyName} ${organGroupId}`);
-
         collected.push({
           mesh,
           partIndex,
@@ -1658,7 +1626,6 @@ const SketchfabSystemGlbContent: React.FC<{
           isMaleOnly,
           isFemaleOnly,
           isMaleBladder,
-          isPelvicGirdle,
           spatialBounds,
         });
       });
@@ -1680,7 +1647,6 @@ const SketchfabSystemGlbContent: React.FC<{
           isMaleOnly,
           isFemaleOnly,
           isMaleBladder,
-          isPelvicGirdle,
           spatialBounds,
         } = item;
 
@@ -1775,7 +1741,6 @@ const SketchfabSystemGlbContent: React.FC<{
           __isMaleOnly: isMaleOnly,
           __isFemaleOnly: isFemaleOnly,
           __isMaleBladder: isMaleBladder,
-          __isPelvicGirdle: isPelvicGirdle,
           __isFemaleSuppressedHair: isFemaleSuppressedHair,
           __spatialBounds: spatialBounds,
           __restPosition: mesh.position.clone(),
@@ -1839,30 +1804,14 @@ const SketchfabSystemGlbContent: React.FC<{
     const isInternalSelection =
       selectedPart !== null && selectedPart.system !== 'integumentary';
     const sharedSliced = slicing.enabled && slicing.scope === 'all';
-    const hasInternalSystemsVisible =
-      activeAtlasPreset !== 'zanatomy-integumentary' &&
-      (activeSystems.skeletal ||
-        activeSystems.muscular ||
-        activeSystems.visceral ||
-        activeSystems.nervous ||
-        activeSystems.cardiovascular);
-
     for (const { mat, system: meshSystem } of sharedMaterials) {
       const sysOpacity = systemOpacity[meshSystem] ?? 1.0;
       const skinDimFactor =
         meshSystem === 'integumentary' && isInternalSelection ? 0.48 : 1.0;
 
-      const rawTargetOpacity = xrayGhostMode
+      const targetOpacity = xrayGhostMode
         ? 0.08
         : THREE.MathUtils.clamp(sysOpacity * skinDimFactor, 0.04, 1.0);
-      const targetOpacity =
-        !xrayGhostMode &&
-        biologicalSex === 'female' &&
-        meshSystem === 'integumentary' &&
-        Boolean(entry.alignment?.useSharedOrigin) &&
-        hasInternalSystemsVisible
-          ? Math.min(rawTargetOpacity, 0.45)
-          : rawTargetOpacity;
       const needsTransparency = targetOpacity < 0.99;
 
       const origSide =
@@ -1962,17 +1911,9 @@ const SketchfabSystemGlbContent: React.FC<{
         meshSystem === 'integumentary' && isInternalSelection && !isMeshSelected
           ? 0.48
           : 1.0;
-      const rawMeshOpacity = xrayGhostMode
+      const targetOpacity = xrayGhostMode
         ? 0.08
         : THREE.MathUtils.clamp(sysOpacity * skinDimFactor, 0.04, 1.0);
-      const targetOpacity =
-        !xrayGhostMode &&
-        biologicalSex === 'female' &&
-        meshSystem === 'integumentary' &&
-        Boolean(entry.alignment?.useSharedOrigin) &&
-        hasInternalSystemsVisible
-          ? Math.min(rawMeshOpacity, 0.45)
-          : rawMeshOpacity;
 
       const baseOrder =
         meshSystem === 'integumentary' && targetOpacity < 0.98
@@ -2006,7 +1947,7 @@ const SketchfabSystemGlbContent: React.FC<{
     invalidate,
   ]);
 
-  // Apply rigid macro-unit explode offsets & female skeletal pelvic dimorphism declaratively
+  // Apply the same rigid explode offsets to both sets of registered anatomy.
   useEffect(() => {
     const prevExplode = lastExplodeFactorRef.current;
     const isAtZeroExplode = explodeFactor === 0 && prevExplode === 0;
@@ -2019,8 +1960,7 @@ const SketchfabSystemGlbContent: React.FC<{
     const explodeCtx = { activeAtlasPreset, activeSystems };
 
     for (const mesh of registeredMeshes) {
-      const isPelvisMesh = Boolean(mesh.userData?.__isPelvicGirdle);
-      if (isAtZeroExplode && !isPelvisMesh) {
+      if (isAtZeroExplode) {
         continue;
       }
 
@@ -2029,28 +1969,14 @@ const SketchfabSystemGlbContent: React.FC<{
       const clusterId = mesh.userData.__explodeClusterId as
         | ExplodeClusterId
         | undefined;
-      const isFemalePelvis = biologicalSex === 'female' && isPelvisMesh;
-
-      if (restScale) {
-        if (isFemalePelvis) {
-          mesh.scale.set(
-            restScale.x * FEMALE_PELVIS_SCALE_X,
-            restScale.y,
-            restScale.z * FEMALE_PELVIS_SCALE_Z
-          );
-        } else {
-          mesh.scale.copy(restScale);
-        }
-      }
-
+      if (restScale) mesh.scale.copy(restScale);
       if (restPos) {
         applyRigidMacroExplodeOffset(
           mesh,
           clusterId,
           explodeFactor,
           restPos,
-          explodeCtx,
-          isFemalePelvis ? FEMALE_PELVIS_PIVOT_OFFSET : undefined
+          explodeCtx
         );
       }
     }
@@ -2972,19 +2898,6 @@ export const AnatomicalModelManager: React.FC = () => {
   >({});
   const catalogRebuildTimerRef = useRef<number | null>(null);
   const [nihCatalogTick, setNihCatalogTick] = useState(0);
-  const [femaleSupplementWarm, setFemaleSupplementWarm] = useState(
-    () => biologicalSex === 'female'
-  );
-
-  // Lazy-mount the female organ overlay ONLY once the user actually switches to
-  // Female mode; once warm it stays mounted (hidden in Male mode) for instant re-entry
-  // without loading/anchoring the mammary GLBs on initial Male startup.
-  useEffect(() => {
-    if (biologicalSex === 'female') {
-      setFemaleSupplementWarm(true);
-    }
-  }, [biologicalSex]);
-
   useEffect(() => {
     let cancelled = false;
     fetchNihSceneOrgans()
@@ -3089,14 +3002,6 @@ export const AnatomicalModelManager: React.FC = () => {
 
   // Automatically index live streamed/cached Z-Anatomy & NIH anatomical meshes into Omni-Search catalog
   // using pre-cached mesh metadata + O(1) sex flags so MALE <-> FEMALE switching takes < 1ms.
-  const canMountFemaleZAnatomyOverlay =
-    activeAtlasPreset === 'zanatomy-full-body' ||
-    activeAtlasPreset === 'zanatomy-visceral';
-  const showFemaleZAnatomyOrgans =
-    biologicalSex === 'female' &&
-    activeSystems.visceral &&
-    canMountFemaleZAnatomyOverlay;
-
   useEffect(() => {
     if (customGlbUrl || registry.byUuid.size === 0) return;
 
@@ -3107,12 +3012,6 @@ export const AnatomicalModelManager: React.FC = () => {
         mesh.userData?.__isNoiseFiltered ||
         mesh.userData?.__isNoiseSubmesh ||
         !mesh.name
-      ) {
-        continue;
-      }
-      if (
-        mesh.userData?.__isFemaleZAnatomySupplement &&
-        !showFemaleZAnatomyOrgans
       ) {
         continue;
       }
@@ -3141,15 +3040,10 @@ export const AnatomicalModelManager: React.FC = () => {
     activeAtlasPreset,
     biologicalSex,
     nihCatalogTick,
-    showFemaleZAnatomyOrgans,
     rootTransform,
     registerCatalog,
     registry,
   ]);
-
-  const handleFemaleCatalogUpdated = useCallback(() => {
-    setNihCatalogTick((v) => v + 1);
-  }, []);
 
   const handleCustomGlbError = useCallback(
     (err: Error) => {
@@ -3195,12 +3089,6 @@ export const AnatomicalModelManager: React.FC = () => {
     return activeAtlasPreset === 'nih-visible-human' ? activeNihOrgans : [];
   }, [activeAtlasPreset, activeNihOrgans]);
 
-  // Pre-mount the two NIH mammary organs once per Z-Anatomy session
-  // and toggle only their group/mesh visibility (<1ms) so switching MALE <-> FEMALE never freezes.
-  const allFemaleNihOrgans = useMemo(() => {
-    return nihSceneCatalog?.female ?? [];
-  }, [nihSceneCatalog]);
-
   const builtInAtlasContent = (
     <group
       ref={atlasAssemblyGroupRef}
@@ -3230,15 +3118,6 @@ export const AnatomicalModelManager: React.FC = () => {
           ))}
         </group>
       )}
-      {canMountFemaleZAnatomyOverlay &&
-        (femaleSupplementWarm || showFemaleZAnatomyOrgans) && (
-          <FemaleZAnatomyOrgansGroup
-            visible={showFemaleZAnatomyOrgans}
-            nihOrgans={allFemaleNihOrgans}
-            atlasAssemblyGroupRef={atlasAssemblyGroupRef}
-            onCatalogUpdated={handleFemaleCatalogUpdated}
-          />
-        )}
       <UniversalLandmarksLayer
         nihCatalog={nihSceneCatalog}
         catalogTick={nihCatalogTick}

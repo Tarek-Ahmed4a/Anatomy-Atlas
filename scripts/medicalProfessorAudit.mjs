@@ -35,11 +35,11 @@ async function loadLiveModules() {
   fs.writeFileSync(
     entryPath,
     [
+      `export * from ${JSON.stringify(path.join(ROOT, 'src/utils/femalePreview.ts'))};`,
       `export * from ${JSON.stringify(path.join(ROOT, 'src/utils/anatomyParser.ts'))};`,
       `export * from ${JSON.stringify(path.join(ROOT, 'src/utils/spatialAnatomyResolver.ts'))};`,
       `export * from ${JSON.stringify(path.join(ROOT, 'src/utils/sexDimorphismFilter.ts'))};`,
       `export * from ${JSON.stringify(path.join(ROOT, 'src/utils/explodeClusters.ts'))};`,
-      `export * from ${JSON.stringify(path.join(ROOT, 'src/utils/femaleZAnatomyRegistration.ts'))};`,
       `export { resolveClinicalBaseline, translateAnatomicalTermToArabic } from ${JSON.stringify(path.join(ROOT, 'src/data/clinicalBaseline.ts'))};`,
       `export { resolveTextbookEntry } from ${JSON.stringify(path.join(ROOT, 'src/services/textbookKnowledgeService.ts'))};`,
     ].join('\n'),
@@ -1026,114 +1026,55 @@ async function runAudit() {
       }
     }
 
-    // Pillar 3B: Verify the 7 Authentic Female NIH Organs Mount & Align Inside Z-Anatomy `FEMALE ♀`
-    const findWrapperLandmark = (regex) => {
-      wrapperRoot.updateMatrixWorld(true);
-      const box = new THREE.Box3();
-      const tmp = new THREE.Box3();
-      const sph = new THREE.Sphere();
-      let hit = false;
-      wrapperRoot.traverse((obj) => {
-        if (!obj.isMesh || !regex.test(obj.name || '')) return;
-        const st = getMeshSpatialStats(obj);
-        if (!st.box.isEmpty()) {
-          st.box.getBoundingSphere(sph);
-          if (sph.radius > 0.005 && sph.radius < 0.45) {
-            tmp.copy(st.box);
-            box.union(tmp);
-            hit = true;
-          }
+    // Pillar 3B. These are already in atlas space. Check the same files the viewer loads.
+    const preview = 'public/models/female-preview/';
+    const frame = JSON.parse(fs.readFileSync(path.join(ROOT,'public/models/zanatomy/manifest.json'))).sharedWorldTransform;
+    for (const [file,match,expected] of [
+      ['visceral', /mammary|breast|nipple|areol|lactiferous/i, 16],
+      ['skeletal', /./, 14], ['cardiovascular', /./, 4],
+    ]) {
+      const {root} = loadGlbAsThreeScene(path.join(ROOT,preview,file+'.glb'));
+      root.scale.setScalar(frame.scale);
+      root.position.fromArray(frame.position);
+      root.updateMatrixWorld(true);
+      let count=0;
+      root.traverse(obj=>{
+        if (!obj.isMesh || !match.test(obj.name)) return;
+        count++;
+        const box = new THREE.Box3().setFromObject(obj);
+        const center = box.getCenter(new THREE.Vector3());
+        const yRange = file === 'visceral' ? [1.15,1.42] : [.80,1.06];
+        if (box.isEmpty() || center.y < yRange[0] || center.y > yRange[1] ||
+          (/left/i.test(obj.name) && center.x<=0) || (/right/i.test(obj.name) && center.x>=0)) {
+          results.pillar3.femaleZAnatomyFailures.push({id:obj.name,center});
         }
       });
-      return hit && !box.isEmpty() ? box : null;
-    };
-
-    const pecLeftLandmark = findWrapperLandmark(/pectoralis[\s_]*major.*left/i);
-    const pecRightLandmark = findWrapperLandmark(/pectoralis[\s_]*major.*right/i);
-
-    const femaleFileMap = {
-      'mammary-gland-female-left': 'public/models/nih/female/mammary-gland-female-left.glb',
-      'mammary-gland-female-right': 'public/models/nih/female/mammary-gland-female-right.glb',
-    };
-
-    const loadedFemalePieces = {};
-    for (const [id, relPath] of Object.entries(femaleFileMap)) {
-      const fullPath = path.join(ROOT, relPath);
-      if (!fs.existsSync(fullPath)) {
-        results.pillar3.femaleZAnatomyFailures.push({ id, reason: 'Missing GLB file' });
-        continue;
-      }
-      const { root } = loadGlbAsThreeScene(fullPath);
-      loaded.calibrateFemaleZAnatomyMaterials(id, root);
-      const rawBox = loaded.computeFilteredRawOrganBox(root);
-      loadedFemalePieces[id] = { id, root, rawBox };
+      if (count!==expected) results.pillar3.femaleZAnatomyFailures.push({file,count,expected});
+      results.pillar3.femaleZAnatomyOrgans.push({file,count});
     }
 
-    const checkFemaleWorldBounds = (id, root, tx) => {
-      const grp = new THREE.Group();
-      grp.position.copy(tx.position);
-      grp.scale.copy(tx.scale);
-      grp.add(root);
-      grp.updateMatrixWorld(true);
-
-      const visibleBox = new THREE.Box3();
-      const tmp = new THREE.Box3();
-      let neonBlueFound = false;
-      let visibleFatFound = false;
-
-      root.traverse((obj) => {
-        if (!obj.isMesh) return;
-        if (/fat/i.test(obj.name || '') && obj.visible) {
-          visibleFatFound = true;
+    for (const layer of ['integumentary','visceral','skeletal','cardiovascular']) {
+      const {root:base} = loadGlbAsThreeScene(path.join(ROOT,'public/models/zanatomy/'+layer+'.glb'));
+      const {root:donor} = loadGlbAsThreeScene(path.join(ROOT,preview,layer+'.glb'));
+      const display = base.clone(true);
+      loaded.attachFemaleReference(display, layer, donor);
+      const requirePart = (tree,name,present) => {
+        if (Boolean(tree.getObjectByName(name))!==present) {
+          results.pillar3.femaleZAnatomyFailures.push({layer,name,present});
         }
-        if (!obj.visible) return;
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const m of mats) {
-          if (m?.color && m.color.b > 0.5 && m.color.r < 0.2 && m.color.g < 0.25) {
-            neonBlueFound = true;
-          }
-        }
-        const st = getMeshSpatialStats(obj);
-        if (!st.box.isEmpty()) visibleBox.union(st.box);
-      });
-
-      const center = visibleBox.getCenter(new THREE.Vector3());
-      const issues = [];
-      if (visibleBox.isEmpty()) issues.push('Empty bounds');
-      if (neonBlueFound) issues.push('Raw neon-blue placeholder material not calibrated');
-      if (visibleFatFound) issues.push('Noise adipose fat pad not hidden');
-      {
-        if (center.y < 1.20 || center.y > 1.34) {
-          issues.push(`Mammary Y center ${center.y.toFixed(4)}m outside [1.20, 1.34]m`);
-        }
-        if (id.endsWith('left') && center.x < 0.05) {
-          issues.push(`Left mammary should sit in +X, got ${center.x.toFixed(4)}m`);
-        }
-        if (id.endsWith('right') && center.x > -0.05) {
-          issues.push(`Right mammary should sit in -X, got ${center.x.toFixed(4)}m`);
-        }
+      };
+      for (const name of ({
+        skeletal:['Hip_bone_Left','Hip_bone_Right','Sacrum','Coccyx'],
+        visceral:['Urethra','Urinary_bladder'], integumentary:['Pubic_hairs'], cardiovascular:[]
+      })[layer]) {
+        requirePart(base,name,true);
+        requirePart(display,name,false);
       }
-
-      results.pillar3.femaleZAnatomyOrgans.push({
-        id,
-        center: center.toArray().map((n) => Number(n.toFixed(4))),
-        size: visibleBox.getSize(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(4))),
-        issues,
-      });
-      if (issues.length > 0) {
-        results.pillar3.femaleZAnatomyFailures.push({ id, issues });
+      if (layer==='integumentary') requirePart(display,'Pectoral_fascia_Left',true);
+      for (const child of donor.children) {
+        requirePart(display,child.name,true);
+        if (child.name.startsWith('VH_F_')) requirePart(base,child.name,false);
       }
-    };
-
-    if (loadedFemalePieces['mammary-gland-female-left']) {
-      const p = loadedFemalePieces['mammary-gland-female-left'];
-      const txL = loaded.computeMammaryGlandTransform('left', p.rawBox, pecLeftLandmark);
-      checkFemaleWorldBounds(p.id, p.root, txL);
-    }
-    if (loadedFemalePieces['mammary-gland-female-right']) {
-      const p = loadedFemalePieces['mammary-gland-female-right'];
-      const txR = loaded.computeMammaryGlandTransform('right', p.rawBox, pecRightLandmark);
-      checkFemaleWorldBounds(p.id, p.root, txR);
     }
 
     const totalFailures =
