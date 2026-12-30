@@ -1,4 +1,4 @@
-# Female reconstruction · Preview 1
+# Female reconstruction · Preview 4
 
 نسخة تجريبية على فرع مستقل. افتح Full Body واختر Female. جرّب إخفاء الجلد ثم عزل فصوص الثدي والأنسجة الدهنية، وراجع الحوض من الجانب. تظل مواضع العلامات تقريبية.
 
@@ -19,7 +19,24 @@ Open the local address Vite prints in a WebGL 2 browser. The release downloads i
 3. Enable **Skeletal**. Compare the compact and spongy parts of the ilium, pubis and ischium. Inspect sections through the hip joints and the relationship of bladder, uterus and rectum. Compare the pelvic and thoracic landmarks to their parent surfaces.
 4. Switch to Male and back to Female. Check for stale parts, repeated organs, unexpected selections and clipping artifacts.
 
-## Geometry and scope
+## Integrated preview · stages 2–4
+
+للمراجعة افتح Full Body واختار Female. اقفل X-Ray واضبط Opacity للجلد على 100%. أخفِ الجلد وشغّل Visceral وCardiovascular وNervous. ابحث عن Ovarian vein وقارن المصب في الناحيتين. جرّب إخفاء الدهون فوق الفصوص، ثم شغّل Landmarks. راجع الحوض مع العضلات والعظام ومن الجانب، وبدّل للنموذج الذكري للتأكد من الفصل.
+
+The viewer loads the original preview skin and five compressed overlays from `public/models/female-integrated`. The remaining preview files are retained as build inputs. Run `npm run models:integrate` to regenerate the overlays, then `npm run audit:medical` and `npm run build`. No generation runs in the browser. No new dependencies, controls or paid services are required.
+
+- **Chest and pelvis.** Sixteen blood vessel segments, four nerve branches and six illustrative lymphatic paths connect to existing structures. The four proximal uterine segments continue the four donor segments. The ovarian veins end at different vessels on the two sides. The viewer retains the relevant lymph nodes in Visceral. These curves represent selected courses, with illustrative diameters and independent selection. Contact means mesh surfaces intersect at the ends. They do not simulate a continuous lumen, flow or a complete anastomotic network.
+- **Pelvic floor and urinary tract.** The overlay refits eight paired muscle and fascial components, adjusts the anterior pelvis, bladder and ureters, and supplies a schematic urethra, striated sphincter band, anal canal and puborectalis sling. The donor endpoints, shared body and newly modelled structures come from different sources. No clinical precision or exact insertion footprint is implied.
+- **Appearance.** Both models use the same camera lighting and untextured tissue finishes with a separate pooled material key per finish. This keeps the original maps, vertex colours and imported GLB materials intact. No additional render pass is needed.
+- **Landmarks.** Ten bilingual markers follow local mesh coordinates on the new branches. New entries are scoped to the female overlay. The existing ureter crossings remain approximate. Only the distal artery participates in those projections.
+- **Review.** Test body rotation with skin opaque, then check both lateral views, an anterior cut, search, peel, undo and switching back to Male. Inspect Left ovarian vein, Right ovarian vein, Uterine artery proximal segment, Axillary mammary lymphatic pathway, Intercostal branch to areola and External urethral sphincter.
+
+### References for the schematic paths
+
+- [NCBI, uterine arteries](https://www.ncbi.nlm.nih.gov/books/NBK482267/), [pelvic retroperitoneal anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC6334244/), [female internal genital anatomy](https://www.ncbi.nlm.nih.gov/books/NBK554601/).
+- [Levator ani](https://www.ncbi.nlm.nih.gov/books/NBK556078/), [urethral sphincter](https://pmc.ncbi.nlm.nih.gov/articles/PMC3469827/), [anal canal](https://www.ncbi.nlm.nih.gov/books/NBK554531/). The breast references and dataset credits are below.
+
+## Initial geometry and scope
 
 The four compressed files in `public/models/female-preview` use the shared atlas frame. Segment numbers refer to selectable components, not counts of organs. The legacy `hra-pelvis` files are intermediate inputs. The previous free-preview notes describe that earlier build.
 
@@ -30,9 +47,9 @@ The four compressed files in `public/models/female-preview` use the shared atlas
 
 ## Validation limits
 
-`npm run audit:medical` checks the scene composition, several bilateral labels, visibility flags, selected organ positions and unique landmark IDs. The preview test decodes Draco geometry, applies node transforms and checks triangle intersections between pectoralis major and the 16 breast components, and between skin and the specific structures listed in the test. It cannot establish vessel continuity, all tissue boundaries, surface containment, clinical accuracy or the quality of interactive rendering.
+`npm run audit:medical` checks the scene composition, several bilateral labels, visibility flags, selected organ positions and unique landmark IDs. The preview test decodes Draco geometry, applies node transforms and checks triangle intersections between pectoralis major and the 16 breast components, and between skin and the specific structures listed in the test. The systems test also checks 27 two-ended structures, the ureter junctions, selected bone and skin intersections and local anchor positions after compression. These tests cannot establish a patent lumen, all tissue boundaries, surface containment, clinical accuracy or the quality of interactive rendering.
 
-This educational assembly still needs expert review. The model has no separately reconstructed female urethra or detailed external genital structures. Surface smoothing may obscure features on the face, hands and feet. No complete vascular, lymphatic or neural reconstruction is claimed. Do not use for patient-specific measurements or procedures.
+This educational assembly still needs expert review. The urethra and pelvic floor are simplified. Detailed external genital structures are absent. Surface smoothing may obscure features on the face, hands and feet. No complete vascular, lymphatic or neural reconstruction is claimed. Do not use for patient-specific measurements or procedures.
 
 ## Sources and attribution
 

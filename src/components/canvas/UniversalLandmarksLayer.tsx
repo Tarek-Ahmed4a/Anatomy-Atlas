@@ -128,6 +128,7 @@ function isFiducialAllowedForSex(
   fid: AnatomicalFiducialLandmark,
   sex: BiologicalSex
 ): boolean {
+  if (fid.endpoint !== undefined) return sex === 'female';
   const hay = `${fid.id} ${fid.nameEn} ${fid.parentOrganLabel}`.toLowerCase();
   if (/\b(?:prostate|scrot|testis|testicul|penis|penile|epididym)\b/.test(hay)) {
     return sex === 'male';
@@ -1227,6 +1228,13 @@ export const UniversalLandmarksLayer: React.FC<
           !cached.isSnapped &&
           (anchoredToSelected || Boolean(cached.anchorMesh.geometry?.boundsTree));
 
+        if (fid.endpoint !== undefined && !cached) {
+          const local = anchorMesh.userData.anchors?.[fid.endpoint]?.localPoint;
+          if (!anchorMesh.userData.schematic || !Array.isArray(local) ||
+            local.length !== 3 || !local.every(Number.isFinite)) continue;
+          cached = { anchorMesh, localAnchor: new THREE.Vector3().fromArray(local), isSnapped: true };
+          localAnchorCacheRef.current.set(cacheKey, cached);
+        }
         if (!cached || needsSnapUpgrade) {
           const rawWorld = computeTargetWorldFromLandmark(fid, targetBox);
           const snapped = snapLandmarkToMeshSurface(

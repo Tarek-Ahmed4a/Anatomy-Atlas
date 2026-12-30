@@ -27,6 +27,7 @@ export interface AnatomicalFiducialLandmark {
   parentOrganAr: string;
   /** Substring or token patterns matched against Z-Anatomy / Explorer mesh names, cleanName, and organGroupId. */
   meshMatchPatterns: string[];
+  endpoint?: number;
   /** Optional exclusion token patterns (e.g. 'bursa', 'sheath', 'ligament', 'sinus of') to prevent false matches. */
   excludePatterns?: string[];
   /** Optional model-level title fallback patterns for single-organ Sketchfab/BodyParts3D GLBs with generic submesh names. */
@@ -1675,6 +1676,7 @@ const BASE_FIDUCIAL_LANDMARKS: readonly AnatomicalFiducialLandmark[] = [
     parentOrganLabel: 'Left uterine artery',
     parentOrganAr: 'الشريان الرحمي الأيسر',
     meshMatchPatterns: ['uterine artery'],
+    excludePatterns: ['proximal segment'],
     explorerModelPatterns: ['uterine artery'],
     normalizedOffset: [0.44, 0, -0.38],
     anatomicalRatio: [0.94, 0.50, 0.12],
@@ -1696,6 +1698,7 @@ const BASE_FIDUCIAL_LANDMARKS: readonly AnatomicalFiducialLandmark[] = [
     parentOrganLabel: 'Right uterine artery',
     parentOrganAr: 'الشريان الرحمي الأيمن',
     meshMatchPatterns: ['uterine artery'],
+    excludePatterns: ['proximal segment'],
     explorerModelPatterns: ['uterine artery'],
     normalizedOffset: [-0.4, 0, -0.38],
     anatomicalRatio: [0.90, 0.50, 0.12],
@@ -2903,9 +2906,46 @@ const BASE_FIDUCIAL_LANDMARKS: readonly AnatomicalFiducialLandmark[] = [
   },
 ];
 
+// Coordinates are exported in mesh space alongside each schematic branch.
+// Never use a generic bounding-box fallback for a junction on another model.
+function pathwayLandmarks(side: 'Left' | 'Right'): AnatomicalFiducialLandmark[] {
+  const left = side === 'Left';
+  const rows: [AnatomicalSystem, string, string, string, string, string, string, string, number][] = [
+    ['cardiovascular', 'ovarian artery', 'Ovarian artery origin', 'منشأ الشريان المبيضي', 'Arteria ovarica',
+      'الشريان المبيضي', 'The artery typically arises from the abdominal aorta below the renal arteries.',
+      'ينشأ الشريان عادة من الأبهر البطني أسفل الشرايين الكلوية.', 0],
+    ['cardiovascular', 'ovarian vein', 'Ovarian vein drainage', 'مصب الوريد المبيضي', 'Vena ovarica',
+      'الوريد المبيضي', left ? 'Usually drains into the left renal vein.' : 'Usually drains into the inferior vena cava.',
+      left ? 'يصب عادة في الوريد الكلوي الأيسر.' : 'يصب عادة في الوريد الأجوف السفلي.', 0],
+    ['cardiovascular', 'uterine artery proximal segment', 'Uterine artery origin', 'منشأ الشريان الرحمي',
+      'Arteria uterina', 'الشريان الرحمي', 'The usual origin is the anterior division of the internal iliac artery.',
+      'ينشأ عادة من القسم الأمامي للشريان الحرقفي الداخلي.', 0],
+    ['visceral', 'axillary mammary lymphatic pathway', 'Axillary drainage of breast', 'التصريف الإبطي للثدي',
+      'Nodi lymphoidei axillares', 'المسار اللمفي للثدي', 'One route reaches the anterior axillary nodes.',
+      'ينتهي أحد المسارات عند العقد الإبطية الأمامية.', 1],
+    ['nervous', 'intercostal branch to areola', 'Areolar sensory branch', 'الفرع الحسي للهالة',
+      'Nervi intercostales', 'الفرع الوربي للهالة', 'Cutaneous branches of intercostal nerves supply the areola.',
+      'تعصب الفروع الجلدية للأعصاب الوربية الهالة.', 1],
+  ];
+  return rows.map(([system, target, label, ar, latinName, parentOrganAr, significanceEn, significanceAr, endpoint]) => ({
+    id: 'female-' + target.replace(/ /g, '-') + '-' + side.toLowerCase(),
+    nameEn: side + ' ' + label + ' (schematic)',
+    nameAr: ar + (left ? ' (يسار، تقريبي)' : ' (يمين، تقريبي)'),
+    latinName, system, variant: system === 'visceral' ? 'emerald' : system === 'nervous' ? 'amber' : 'cyan',
+    laterality: side, region: /areola|mammary/.test(target) ? 'Thorax' : 'Abdomen and Pelvis',
+    parentOrganLabel: side + ' ' + target, parentOrganAr, meshMatchPatterns: [target],
+    normalizedOffset: [0,0,0], endpoint,
+    localizationEn: 'Modelled attachment on the selected branch. Position and branching vary.',
+    localizationAr: 'موضع اتصال تقريبي على الفرع المعروض. يختلف الموضع والتفرع بين الأشخاص.',
+    significanceEn, significanceAr,
+  }));
+}
+
 export const ANATOMICAL_FIDUCIAL_LANDMARKS: readonly AnatomicalFiducialLandmark[] = [
   ...BASE_FIDUCIAL_LANDMARKS,
   ...TOTAL_LANDMARKS_SUPPLEMENT,
+  ...pathwayLandmarks('Left'),
+  ...pathwayLandmarks('Right'),
 ];
 
 /**

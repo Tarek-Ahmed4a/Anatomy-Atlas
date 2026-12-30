@@ -1323,6 +1323,8 @@ export function isNoisyZAnatomyVisceralMesh(
   const raw = hierarchyName.trim();
   const joined = `${raw} ${matName} ${mesh?.name || ''} ${mesh?.parent?.name || ''}`;
   const normalizedJoined = joined.replace(/_/g, ' ');
+  // Preserve the actual drainage targets of the atlas lymphatic paths.
+  if (/\b(?:anterior axillary|medial external iliac|intermediate lumbar) nodes\b/i.test(normalizedJoined)) return false;
   const isOmentalTaenia = /\bomental\s+taenia\b/i.test(normalizedJoined);
   const isPeritonealOverlay =
     !isOmentalTaenia &&
@@ -1384,9 +1386,10 @@ const SketchfabSystemGlbContent: React.FC<{
   const { invalidate } = useThree();
   const biologicalSex = useAnatomyStore((s) => s.biologicalSex);
   const usePreview = biologicalSex === 'female' && entry.alignment.useSharedOrigin &&
-    ['skeletal', 'visceral', 'cardiovascular', 'integumentary'].includes(entry.system);
+    ['skeletal', 'visceral', 'cardiovascular', 'integumentary', 'nervous', 'muscular'].includes(entry.system);
   // Female skin is a complete surface, not a second shell on top of the original.
-  const previewUrl = resolveAssetUrl('/models/female-preview/' + entry.system + '.glb');
+  const folder = entry.system === 'integumentary' ? 'female-preview' : 'female-integrated';
+  const previewUrl = resolveAssetUrl('/models/' + folder + '/' + entry.system + '.glb');
   const urls = [resolveAssetUrl(entry.localPath), ...(usePreview ? [previewUrl] : [])];
   const [gltf, reference] = useGLTF(urls, true, true, registerCustomGlbExtensions);
   const registry = useSceneMeshRegistry();
@@ -1541,7 +1544,7 @@ const SketchfabSystemGlbContent: React.FC<{
           readableName = parsedZ.cleanName;
           meshSystem = entry.system;
           filteredOut =
-            !mesh.userData.hraId &&
+            !mesh.userData.previewFemale &&
             (entry.system === 'visceral' || meshSystem === 'visceral') &&
             isNoisyZAnatomyVisceralMesh(
               hierarchyName,
@@ -1704,7 +1707,8 @@ const SketchfabSystemGlbContent: React.FC<{
               structureHint,
               false,
               8,
-              nonPooledMaterials
+              nonPooledMaterials,
+              Boolean(entry.alignment.useSharedOrigin)
             )
           );
         } else if (mesh.material) {
@@ -1717,7 +1721,8 @@ const SketchfabSystemGlbContent: React.FC<{
             structureHint,
             false,
             8,
-            nonPooledMaterials
+            nonPooledMaterials,
+            Boolean(entry.alignment.useSharedOrigin)
           );
         }
 

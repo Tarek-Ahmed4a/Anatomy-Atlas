@@ -5530,7 +5530,7 @@ export interface ResolvedBaseline {
  */
 export function resolveClinicalBaseline(part: AnatomicalPartInfo): ResolvedBaseline {
   const result = resolveProfile(part);
-  const ref = referenceTerm(part.cleanName);
+  const ref = referenceTerm(part.cleanName, part.rawName);
   const matched = atlasTerm(part.cleanName, part.system);
   if (matched && !ref && !muscleIdentity(part.cleanName)) {
     result.profile.ta98Code = matched.code;
@@ -5548,6 +5548,10 @@ export function resolveClinicalBaseline(part: AnatomicalPartInfo): ResolvedBasel
         profile.source = 'clinical-baseline';
         profile.bookSourceLabel = undefined;
       }
+    }
+    if (/^VH_F_/i.test(part.rawName) && /branch|pathway|proximal segment|ovarian (artery|vein)|female urethra|external urethral sphincter|anal canal|puborectalis/i.test(title)) {
+      profile.summaryEn += ' The 3D geometry is schematic. Course and dimensions are approximate.';
+      profile.summaryAr += ' التمثيل ثلاثي الأبعاد تعليمي، والمسار والأبعاد تقريبية.';
     }
     profile.cleanNameAr = formatArabicNameWithLaterality(ref[0], part.laterality);
     profile.cleanNameEn = part.cleanName;
@@ -5618,14 +5622,14 @@ function resolveProfile(
   const singularKey = baseKey.replace(/s$/, '');
   const resolvedSingularKey = ENTRY_ALIASES[singularKey] ?? singularKey;
 
-  const reference = referenceTerm(part.cleanName);
+  const reference = referenceTerm(part.cleanName, part.rawName);
   const hit = resolveTextbookEntry(part.cleanName, part.latinName, part.system);
   const exactName = stripLateralityWords(part.cleanName).toLowerCase();
   const textbookHit = reference && (
     !hit?.hasSubstantiveTextbookContent ||
     hit.entry.canonicalNameEn.toLowerCase() !== exactName ||
     hit.entry.system !== part.system ||
-    !/abdomen|pelvis|perineum/i.test(hit.entry.region)
+    !/abdomen|pelvis|perineum|thorax/i.test(hit.entry.region)
   ) ? null : hit;
   const tb = textbookHit?.entry;
 

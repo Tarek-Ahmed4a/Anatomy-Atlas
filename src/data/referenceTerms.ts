@@ -1,6 +1,29 @@
 // IFAA TA98 chapters 5, 8, 9, 10 and 12. Keep descriptive donor regions
 // without an exact match uncoded rather than assigning the whole organ's ID.
 type Entry = [arabic: string, latin?: string, code?: string];
+const integratedTerms: Record<string, Entry> = {
+  'uterine artery proximal segment': ['الجزء القريب من الشريان الرحمي'],
+  'uterine vein proximal segment': ['الجزء القريب من الوريد الرحمي'],
+  'ovarian artery': ['الشريان المبيضي', 'Arteria ovarica'],
+  'ovarian vein': ['الوريد المبيضي', 'Vena ovarica'],
+  'medial mammary arterial branch': ['فرع شرياني إنسي للثدي'],
+  'lateral mammary arterial branch': ['فرع شرياني وحشي للثدي'],
+  'medial mammary venous branch': ['فرع وريدي إنسي للثدي'],
+  'lateral mammary venous branch': ['فرع وريدي وحشي للثدي'],
+  'intercostal branch to areola': ['فرع للعصب الوربي إلى الهالة'],
+  'axillary mammary lymphatic pathway': ['مسار التصريف اللمفي الإبطي للثدي'],
+  'cervical lymphatic pathway': ['مسار التصريف اللمفي لعنق الرحم'],
+  'ovarian lymphatic pathway': ['مسار التصريف اللمفي للمبيض'],
+  'female urethra': ['الإحليل الأنثوي', 'Urethra feminina'],
+  'external urethral sphincter': ['العضلة العاصرة الخارجية للإحليل'],
+  'pudendal branch to urethral sphincter': ['فرع العصب الفرجي للعاصرة الإحليلية'],
+  'anal canal': ['القناة الشرجية', 'Canalis analis'],
+  'puborectalis muscle': ['العضلة العانية المستقيمية'],
+  'pubococcygeus muscle': ['العضلة العانية العصعصية'],
+  'iliococcygeus muscle': ['العضلة الحرقفية العصعصية'],
+  'pubo analis muscle': ['العضلة العانية الشرجية'],
+  'tendinous arch of levator ani': ['القوس الوتري للعضلة الرافعة للشرج'],
+};
 const terms: Record<string, Entry> = {
   'mammary adipose tissue': ['النسيج الدهني للثدي'],
   'areolar tubercles': ['حديبات الهالة'],
@@ -64,15 +87,29 @@ const terms: Record<string, Entry> = {
   'uterine vein': ['الوريد الرحمي', 'Vena uterina', 'A12.3.10.015'],
 };
 
-export function referenceTerm(name: string): Entry | undefined {
+export function referenceTerm(name: string, rawName = name): Entry | undefined {
   const key = name.toLowerCase().replace(/_/g,' ').replace(/^vh f /,'')
     .replace(/\b(?:left|right)\b/g,'').replace(/\s+/g,' ').trim();
+  if (/^vh_f_/i.test(rawName) && Object.prototype.hasOwnProperty.call(integratedTerms, key)) {
+    return integratedTerms[key];
+  }
   return Object.prototype.hasOwnProperty.call(terms, key) ? terms[key] : undefined;
 }
 
 // Regional context only. A wall, opening or ligament must not inherit the
 // function, vascular supply or clinical advice of a different search hit.
 const context: [RegExp, string, string, string][] = [
+  [/mammary (arterial|venous)/, 'Thorax', 'Medial branches link to the internal thoracic vessels. Lateral branches shown here link to the lateral thoracic vessels.', 'تتصل الفروع الإنسية بالأوعية الصدرية الداخلية، والفروع الوحشية الممثلة هنا بالأوعية الصدرية الوحشية.'],
+  [/axillary mammary lymphatic/, 'Thorax', 'A major route of breast lymph drainage reaches the pectoral axillary nodes. Other routes exist.', 'يصل مسار رئيسي للتصريف اللمفي للثدي إلى العقد الإبطية الصدرية، وتوجد مسارات أخرى.'],
+  [/intercostal branch to areola/, 'Thorax', 'Intercostal nerve branches provide sensation to the nipple and areola. Their levels and branching vary.', 'تنقل فروع الأعصاب الوربية الإحساس من الحلمة والهالة، وتختلف مستوياتها وتفرعاتها.'],
+  [/ovarian artery/, 'Abdomen and Pelvis', 'Ovarian arteries usually arise from the abdominal aorta and reach the ovaries via the suspensory ligaments.', 'تنشأ الشرايين المبيضية عادة من الأبهر البطني وتصل إلى المبيضين عبر الرباطين المعلقين.'],
+  [/ovarian vein/, 'Abdomen and Pelvis', 'The right ovarian vein usually drains into the inferior vena cava and the left into the left renal vein.', 'يصب الوريد المبيضي الأيمن عادة في الوريد الأجوف السفلي والأيسر في الوريد الكلوي الأيسر.'],
+  [/ovarian lymphatic/, 'Abdomen and Pelvis', 'Ovarian lymphatics accompany the ovarian vessels toward the lumbar nodes.', 'ترافق الأوعية اللمفية للمبيض الأوعية المبيضية نحو العقد القطنية.'],
+  [/cervical lymphatic/, 'Pelvis', 'External iliac nodes are among several groups that receive lymph from the uterine cervix.', 'العقد الحرقفية الخارجية إحدى المجموعات التي تستقبل اللمف من عنق الرحم.'],
+  [/female urethra/, 'Pelvis and Perineum', 'The female urethra leads from the bladder neck to the vestibule, anterior to the vagina.', 'يمتد الإحليل الأنثوي من عنق المثانة إلى الدهليز أمام المهبل.'],
+  [/urethral sphincter/, 'Pelvis and Perineum', 'The striated urethral sphincter contributes to continence. A pudendal motor branch is represented here.', 'تساعد العاصرة الإحليلية المخططة في التحكم في البول، ويظهر هنا فرع حركي للعصب الفرجي.'],
+  [/anal canal|puborectalis/, 'Pelvis and Perineum', 'The anal canal continues from the rectum. The puborectalis forms a sling around the anorectal junction and helps maintain the anorectal angle.', 'تستمر القناة الشرجية من المستقيم. تلتف العضلة العانية المستقيمية حول الوصلة الشرجية المستقيمية وتساعد في الحفاظ على زاويتها.'],
+  [/pubococcygeus|pubo analis|iliococcygeus|tendinous arch of levator/, 'Pelvis', 'The levator ani and its fascial attachments support the pelvic viscera.', 'تدعم العضلة الرافعة للشرج وارتباطاتها اللفافية أحشاء الحوض.'],
   [/mammary|nipple|areola|lactiferous|of breast/, 'Thorax', 'Glandular tissue and fat lie superficial to the pectoral fascia. Lactiferous ducts open at the nipple.', 'تقع الأنسجة الغدية والدهون أمام اللفافة الصدرية، وتفتح القنوات اللبنية عند الحلمة.'],
   [/^(ilium|pubis|ischium) (compact|spongy) bone/, 'Pelvis', 'The ilium, ischium and pubis form the hip bone. The model separates compact and spongy bone.', 'تشكّل الحرقفة والإسك والعانة عظم الورك. يعرض النموذج العظم الكثيف والإسفنجي بشكل منفصل.'],
   [/body of uterus/, 'Pelvis', 'The uterine body lies between the fundus and the isthmus. The bladder lies anterior to the uterus and the rectum posterior to it.', 'يقع جسم الرحم بين القاع والبرزخ. تقع المثانة أمام الرحم والمستقيم خلفه.'],

@@ -4,6 +4,7 @@ import type { Object3D } from 'three';
 // Match complete nodes before their children so the original primitive cannot reappear
 // when a layer is re-enabled. Preserve fascia and septa from the original skin file.
 const keepUnderSkin = /fascia|intermuscular_septum|palmar_aponeurosis/i;
+const pelvicFloor = /^(?:Pubococcygeus_muscle|Pubo-analis_muscle|Iliococcygeus_muscle|Tendinous_arch_of_levator_ani)_(?:Left|Right)$/i;
 const pelvicBones = /^(?:Hip_bone_(?:Left|Right)|Sacrum|Coccyx)(?:_\d+)?$/i;
 const replacedViscera = /^(?:Jejunum|(?:Ascending|Descending|Transverse|Sigmoid)_colon|Vermiform_appendix|(?:Omental|Free|Mesocolic)_taenia|Ureter_(?:Left|Right)|Urinary_bladder|Urethra)(?:_\d+)?$/i;
 
@@ -15,6 +16,7 @@ export function attachFemaleReference(root: Object3D, layer: string, reference: 
       const replaced =
         (layer === 'visceral' && replacedViscera.test(child.name)) ||
         (layer === 'skeletal' && pelvicBones.test(child.name)) ||
+        (layer === 'muscular' && pelvicFloor.test(child.name)) ||
         (layer === 'integumentary' && child.type === 'Mesh');
       if (replaced) parent.remove(child);
       else if (child.children.length) visit(child);

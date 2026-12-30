@@ -1027,11 +1027,11 @@ async function runAudit() {
     }
 
     // Pillar 3B. These are already in atlas space. Check the same files the viewer loads.
-    const preview = 'public/models/female-preview/';
+    const preview = 'public/models/female-integrated/';
     const frame = JSON.parse(fs.readFileSync(path.join(ROOT,'public/models/zanatomy/manifest.json'))).sharedWorldTransform;
     for (const [file,match,expected] of [
-      ['visceral', /mammary|breast|nipple|areol|lactiferous/i, 16],
-      ['skeletal', /./, 14], ['cardiovascular', /./, 4],
+      ['visceral', /^(?!.*lymphatic).*(mammary|breast|nipple|areol|lactiferous)/i, 16],
+      ['skeletal', /./, 14], ['cardiovascular', /uterine_(artery|vein)$/i, 4],
     ]) {
       const {root} = loadGlbAsThreeScene(path.join(ROOT,preview,file+'.glb'));
       root.scale.setScalar(frame.scale);
@@ -1053,9 +1053,9 @@ async function runAudit() {
       results.pillar3.femaleZAnatomyOrgans.push({file,count});
     }
 
-    for (const layer of ['integumentary','visceral','skeletal','cardiovascular']) {
+    for (const layer of ['integumentary','visceral','skeletal','cardiovascular','muscular','nervous']) {
       const {root:base} = loadGlbAsThreeScene(path.join(ROOT,'public/models/zanatomy/'+layer+'.glb'));
-      const {root:donor} = loadGlbAsThreeScene(path.join(ROOT,preview,layer+'.glb'));
+      const {root:donor} = loadGlbAsThreeScene(path.join(ROOT,layer==='integumentary'?'public/models/female-preview':preview,layer+'.glb'));
       const display = base.clone(true);
       loaded.attachFemaleReference(display, layer, donor);
       const requirePart = (tree,name,present) => {
@@ -1065,7 +1065,8 @@ async function runAudit() {
       };
       for (const name of ({
         skeletal:['Hip_bone_Left','Hip_bone_Right','Sacrum','Coccyx'],
-        visceral:['Urethra','Urinary_bladder'], integumentary:['Pubic_hairs'], cardiovascular:[]
+        visceral:['Urethra','Urinary_bladder'], integumentary:['Pubic_hairs'], cardiovascular:[],
+        nervous:[], muscular:['Pubococcygeus_muscle_Left','Pubo-analis_muscle_Right']
       })[layer]) {
         requirePart(base,name,true);
         requirePart(display,name,false);

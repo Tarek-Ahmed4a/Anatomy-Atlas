@@ -315,16 +315,16 @@ export const CameraRakingLightRig: React.FC = () => {
   const { camera, scene, invalidate } = useThree();
 
   useEffect(() => {
-    const keyLight = new THREE.DirectionalLight('#fffcf5', 1.38);
-    keyLight.position.set(3.2, 2.8, 1.0);
+    const keyLight = new THREE.DirectionalLight('#fff8ef', 1.53);
+    keyLight.position.set(3.6, 3.4, 0.7);
     keyLight.target.position.set(0, 0, -3.2);
 
-    const fillLight = new THREE.DirectionalLight('#f8fafc', 0.38);
-    fillLight.position.set(-4.0, -2.05, 0.8);
+    const fillLight = new THREE.DirectionalLight('#e3efff', 0.46);
+    fillLight.position.set(-4.0, -0.85, 0.8);
     fillLight.target.position.set(0, 0, -3.2);
 
-    const rimLight = new THREE.DirectionalLight('#bae6fd', 0.45);
-    rimLight.position.set(1.7, 2.44, -8.4);
+    const rimLight = new THREE.DirectionalLight('#d0e6ff', 0.68);
+    rimLight.position.set(-3.8, 2.44, -7.6);
     rimLight.target.position.set(0, 0, -3.2);
 
     const attached: THREE.Object3D[] = [
@@ -347,7 +347,7 @@ export const CameraRakingLightRig: React.FC = () => {
     };
   }, [camera, scene, invalidate]);
 
-  return <ambientLight intensity={0.16} color="#f8fafc" />;
+  return <hemisphereLight intensity={0.21} color="#f6faff" groundColor="#c3a799" />;
 };
 
 const StudioLighting: React.FC = () => {

@@ -10,7 +10,7 @@ import { Mesh, Box3, Vector3 } from 'three';
 const api={exports:{}};
 const bundle=buildSync({stdin:{contents:[
   'utils/anatomyParser','utils/sexDimorphismFilter','data/clinicalBaseline',
-  'data/anatomicalLandmarksCatalog','data/referenceTerms',
+  'data/anatomicalLandmarksCatalog','data/referenceTerms','utils/atlasFinish',
 ].map(name=>'export * from "./src/'+name+'";').join('\n'),resolveDir:process.cwd()},
   bundle:true,write:false,platform:'node',format:'cjs'});
 new Function('module','require','exports',bundle.outputFiles[0].text)(api,createRequire(import.meta.url),api.exports);
@@ -51,8 +51,30 @@ for(const name of ['Female urethra','VH_F_Urethra','urethra_female','male urethr
   }
 }
 const positions=new Map();
+let schematic=0;
+for(const system of ['visceral','cardiovascular','muscular','nervous']){
+  for(const n of await glb('female-integrated/'+system)){
+    const data=n.getExtras();
+    if(!data.schematic && !data.adaptedFrom) continue;
+    const mesh=new Mesh();
+    mesh.name=n.getName();
+    mesh.userData={...data,system};
+    const part=atlas.parseAnatomicalMesh(mesh,system);
+    const {profile}=atlas.resolveClinicalBaseline(part);
+    const term=atlas.referenceTerm(part.cleanName, part.rawName);
+    assert(term && profile.cleanNameAr.includes(term[0]),mesh.name+' '+profile.cleanNameAr);
+    assert.equal(profile.system,system,mesh.name);
+    assert(atlas.isPartVisibleForSex(part,'female') && !atlas.isPartVisibleForSex(part,'male'),mesh.name);
+    if(data.schematic){
+      schematic++;
+      assert.match(profile.summaryEn,/schematic/,mesh.name);
+      assert.match(profile.region,/mammary|areola/i.test(mesh.name)?/Thorax/:/Pelvis|Abdomen/,mesh.name+' '+profile.region);
+    }
+  }
+}
+assert.equal(schematic,30);
 for(const system of ['visceral','cardiovascular']){
-  const nodes=(await glb('female-preview/'+system)).filter(n=>!/mammary|areola|nipple|lactiferous|breast/i.test(n.getName()));
+  const nodes=(await glb('female-integrated/'+system)).filter(n=>!n.getExtras().schematic && !/mammary|areola|nipple|lactiferous|breast/i.test(n.getName()));
   assert.equal(nodes.length,system==='visceral'?58:4);
   for(const n of nodes){
     const name=n.getName();
@@ -82,6 +104,15 @@ assert(at('Body_of_uterus').z<at('Base_of_urinary_bladder').z);
 assert(at('Body_of_uterus').z>at('Rectum').z);
 assert(at('Vagina').y<at('Cervix').y && at('Cervix').y<at('Body_of_uterus').y);
 const lm=atlas.ANATOMICAL_FIDUCIAL_LANDMARKS;
+const contacts=lm.filter(f=>f.endpoint!==undefined);
+assert.equal(contacts.length,10);
+for(const mark of contacts){
+  const nodes=await glb('female-integrated/'+mark.system);
+  const node=nodes.find(n=>n.getName()==='VH_F_'+mark.parentOrganLabel.replace(/ /g,'_'));
+  assert(node?.getExtras().anchors[mark.endpoint].localPoint.length===3, mark.id);
+}
+assert.notEqual(atlas.atlasFinish('cardiovascular','Ovarian artery'),atlas.atlasFinish('cardiovascular','Ovarian vein'));
+assert.notEqual(atlas.atlasFinish('muscular','Biceps muscle'),atlas.atlasFinish('muscular','Biceps tendon'));
 assert.equal(new Set(lm.map(x=>x.id)).size,lm.length);
 assert.equal(lm.find(x=>x.id==='visc-mcburney-point').system,'integumentary');
 assert.deepEqual(lm.filter(x=>x.id.startsWith('visc-ureter-uterine-crossing')).map(x=>x.laterality).sort(),['Left','Right']);

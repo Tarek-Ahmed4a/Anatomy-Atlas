@@ -1,3 +1,4 @@
+import { atlasFinish } from '../../utils/atlasFinish';
 import React, { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -228,7 +229,8 @@ export function getOrCreateSharedStandardMaterial(
   structureHint = '',
   preserveAuthoredMaterial = false,
   maxAnisotropy = 8,
-  nonPooledMaterialsOut?: SharedSystemMaterialEntry[]
+  nonPooledMaterialsOut?: SharedSystemMaterialEntry[],
+  useAtlasFinish = false
 ): THREE.Material {
   if (preserveAuthoredMaterial || hasAnyTextureMap(sourceMat)) {
     const dedicated = cloneAndEnhanceNihMaterial(
@@ -262,7 +264,10 @@ export function getOrCreateSharedStandardMaterial(
     typeof std.alphaTest === 'number' ? std.alphaTest.toFixed(2) : '0.00';
   const flatSig = std.flatShading ? 1 : 0;
   const sideSig = THREE.FrontSide;
-  const key = `${sourceMat.type}::0::${sideSig}::${system}::${hasVertexColors ? 1 : 0}::${colorSig}::${emissiveSig}::${emissiveInt}::${roughSig}::${metalSig}::${opacitySig}::${alphaTestSig}::${std.transparent ? 1 : 0}::${flatSig}${
+  const finish = useAtlasFinish && !hasVertexColors && !std.transparent && opacitySig === '1.000'
+    ? atlasFinish(system, structureHint)
+    : undefined;
+  const key = `${finish?.join('/') ?? ''}::${sourceMat.type}::0::${sideSig}::${system}::${hasVertexColors ? 1 : 0}::${colorSig}::${emissiveSig}::${emissiveInt}::${roughSig}::${metalSig}::${opacitySig}::${alphaTestSig}::${std.transparent ? 1 : 0}::${flatSig}${
     isSkinPlaceholder && structureHint ? `::${structureHint}` : ''
   }`;
   const existing = cache.get(key);
@@ -277,6 +282,12 @@ export function getOrCreateSharedStandardMaterial(
     false,
     maxAnisotropy
   );
+  if (finish && created instanceof THREE.MeshStandardMaterial) {
+    const [tone, strength, roughness] = finish;
+    created.color.lerp(new THREE.Color(tone), strength);
+    created.roughness = roughness;
+    created.metalness = 0;
+  }
   cache.set(key, { mat: created, system });
   return created;
 }

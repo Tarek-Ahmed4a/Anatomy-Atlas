@@ -1081,11 +1081,15 @@ function buildAnatomicalBaseMetadata(
     };
   }
 
-  const term = referenceTerm(baseLookupKey);
+  const term = referenceTerm(baseLookupKey, rawName);
   if (term) {
     return {
       rawName, cleanName, laterality, cleanNameAr: term[0],
-      system: systemOverride ?? (/uterine (?:vein|artery)/.test(baseLookupKey) ? 'cardiovascular' : 'visceral'),
+      system: systemOverride ?? (
+        /artery|arterial|vein|venous/.test(baseLookupKey) ? 'cardiovascular' :
+        /intercostal branch|pudendal branch/.test(baseLookupKey) ? 'nervous' :
+        /muscle|sphincter|tendinous arch/.test(baseLookupKey) ? 'muscular' : 'visceral'
+      ),
       latinName: term[1] ?? cleanName, ta98Code: term[2] ?? 'TA98 Pending',
     };
   }
@@ -1192,7 +1196,7 @@ export function parseAnatomicalMesh(
       ? mesh.name.trim()
       : undefined;
   const rawCandidate =
-    (mesh.userData.hraId && ownMeshName) ||
+    ((mesh.userData.previewFemale || mesh.userData.hraId) && ownMeshName) ||
     ownAnatName ||
     ownUserName ||
     ownMeshName ||
