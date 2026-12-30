@@ -1,4 +1,4 @@
-# Female reconstruction · Preview 5
+# Female reconstruction · Preview 6
 
 نسخة تجريبية على فرع مستقل. افتح Full Body واختر Female. جرّب إخفاء الجلد ثم عزل فصوص الثدي والأنسجة الدهنية، وراجع الحوض من الجانب. تظل مواضع العلامات تقريبية.
 
@@ -18,6 +18,29 @@ Open the local address Vite prints in a WebGL 2 browser. The release downloads i
 2. Toggle **Integumentary** off. With **Visceral** on, search for *Mammary adipose tissue*, *Mammary lobes* or *Main lactiferous ducts*. Peel the overlying tissue and check both sides. Use Isolate, Undo and Restore.
 3. Enable **Skeletal**. Compare the compact and spongy parts of the ilium, pubis and ischium. Inspect sections through the hip joints and the relationship of bladder, uterus and rectum. Compare the pelvic and thoracic landmarks to their parent surfaces.
 4. Switch to Male and back to Female. Check for stale parts, repeated organs, unexpected selections and clipping artifacts.
+
+## Preview 6 · Female surface and neurovascular anatomy
+
+راجع الوجه من الأمام والجانب مع عتامة الجلد 100%. جرّب البحث عن الشريان الفرجي الخارجي السطحي والأوردة الفرجية الخارجية والفرع التناسلي للعصب الفخذي التناسلي. مواضع تفرعاتها النهائية تقريبية.
+
+The atlas still combines several sources. Preview 6 transfers facial surface relief from a separately generated adult MakeHuman reference. It leaves the original eyes, skull, dental structures, jaw and 248 named skin regions in the atlas frame. The lids are closed. The smoothing, closed lids, vertex tints and projected pigmentation are illustrative. Hands, legs and torso use the atlas surface with local corrections. Substituting the donor body wholesale would displace the fingers, knees and thoracic surface relative to the existing internal layers.
+
+External pudendal vessels, the ilioinguinal nerve and the genital branch of the genitofemoral nerve occur in both sexes. The female display replaces the two superficial external pudendal arteries, external pudendal vein groups and genital branches with six fitted derivatives of Z-Anatomy. Separate meshes retain their parent contacts at the femoral artery, great saphenous vein and genitofemoral nerve. Distal courses are schematic. There is no segmented labial endpoint or simulated blood flow. The shared deep external pudendal arteries remain in place. References from NCBI Bookshelf cover [female external anatomy](https://www.ncbi.nlm.nih.gov/books/NBK547703/) and the [genitofemoral nerve](https://www.ncbi.nlm.nih.gov/books/NBK430733/).
+
+The medical audit also checks skin IDs, vertex colors, crossings of the decoded surface against selected source and overlay meshes, six proximal contacts, adjacent vessels, pelvic bones and search visibility. Disjoint surfaces can still be misplaced. These geometric and software checks do not certify clinical accuracy, internal connectivity of every structure or precise landmark localization.
+
+### Surface provenance and reproducibility
+
+- MakeHuman Community [hm08 mesh, morph targets, rig and weights](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Generated with the [Open Anatomy 3D pipeline by MervinR07](https://github.com/MervinR07/open-anatomy-3d/blob/c050aa7b1bc56ceed668199b01ea017341928d7b/pipeline/mh_female.mjs), [attribution and changes](https://github.com/MervinR07/open-anatomy-3d/blob/c050aa7b1bc56ceed668199b01ea017341928d7b/ATTRIBUTION.md), [CC BY 4.0 for their models](https://creativecommons.org/licenses/by/4.0/). Only a processed face depth template was retained. No Open Anatomy 3D internal body model was imported. Adapted atlas assets remain CC BY-SA 4.0.
+- The committed template in `scripts/sculpt/relief.npz` is enough for the normal offline `npm run models:integrate` build. The viewer needs no external requests to MakeHuman or Open Anatomy 3D.
+- To reproduce the template, place the files from the linked MakeHuman data revision in a temporary `mh/` folder. Copy `3dobjs/base.obj` as `makehuman_base.obj`, both `rigs/default.mhskel` and `rigs/default_weights.mhw`, and the three `targets/macrodetails/{african,asian,caucasian}-female-young.target` files. Create an `out/` directory. Run the linked script with Node and default parameters in the temporary folder. From this repository root run the following commands with the path to its result. The extractor checks the source digest.
+
+```sh
+work=$(mktemp -d)
+repo=$PWD
+g++ -O3 -shared -fPIC scripts/sculpt/proj.cpp -o "$work/proj.so"
+(cd "$work" && python3 "$repo/scripts/sculpt/portrait.py" /path/to/out/female_skin.json "$repo/scripts/sculpt/relief.npz")
+```
 
 ## Preview 5 · Surface and chest-wall reconstruction
 

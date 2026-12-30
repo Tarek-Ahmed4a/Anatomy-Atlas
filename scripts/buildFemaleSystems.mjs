@@ -1,5 +1,6 @@
 // Run from repo root. Source files remain unmodified. All modelling is in mm.
 import fs from 'node:fs/promises';
+import {refineSurface} from './sculpt/surface.mjs';
 import {sculpt} from './sculpt/build.mjs';
 import {Document} from '@gltf-transform/core';
 import {draco} from '@gltf-transform/functions';
@@ -129,6 +130,31 @@ for(const [side,s] of [['Left',1],['Right',-1]]){
   nerve('intercostal_branch_to_areola',z('Intercostal_nerves',95,1310,40),
     p(130,1285,106),p(111,1275,150),anchor('VH_F_Areola_'+lower,p(94,1264,185)));
 }
+// Preserve the proximal shared vessels and inguinal course. Draw the distal
+// segments towards the anterior external tissues in the female reference frame.
+// There is no individually segmented labial target. Do not claim an endpoint.
+for(const [layer,pattern] of [
+  ['cardiovascular',/^(Superficial_external_pudendal_artery|External_pudendal_veins)_(Left|Right)$/],
+  ['nervous',/^Genital_branch_of_genitofemoral_nerve_(Left|Right)$/],
+]){
+  for(const g of await readLayer('zanatomy/'+layer,n=>pattern.test(n))){
+    const nerve=layer==='nervous';
+    warp(g,(x,y,z)=>{
+      const artery=/artery/i.test(g.name), u=Math.abs(x);
+      const t=1-ramp(y,755,852);
+      const arch=ramp(y,808,857)*(1-ramp(y,882,950));
+      // Separate the courses over the pubis. Blend back into the unchanged
+      // proximal branch before its junction with the parent vessel or nerve.
+      const blend=nerve?1:1-ramp(u,artery?30:26,artery?52:34);
+      const reach=nerve?68:artery?75:83;
+      const front=reach-17*(1-arch);
+      const dz=front-(nerve?52:55)-9*t;
+      const midline=(!nerve && !artery) ? (g.name.endsWith("Left")?1:-1)*1.65*(1-ramp(u,1,12)) : 0;
+      return [x*(1-.32*t)+midline,y+(nerve?40:51)*t,z+dz*blend*(1-ramp(y,920,960))];
+    });
+    add(layer,g.name,g,{adaptedFrom:g.name,schematic:true});
+  }
+}
 for(const [layer,parts] of Object.entries(layers)){
   const doc=new Document(),buf=doc.createBuffer(),scene=doc.createScene();
   doc.getRoot().setDefaultScene(scene);
@@ -156,3 +182,4 @@ for(const [layer,parts] of Object.entries(layers)){
   await io.write(target+layer+'.glb',doc);
   console.log(layer,parts.length);
 }
+await refineSurface();

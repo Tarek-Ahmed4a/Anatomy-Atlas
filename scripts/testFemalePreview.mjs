@@ -38,7 +38,8 @@ const pec = await read('zanatomy/muscular', n => /pectoralis_major/i.test(n));
 assert.equal(chest.length,18);
 assert.equal(pelvis.length,14);
 assert.equal(organs.length,84);
-assert.equal(vessels.length,20);
+assert.equal(vessels.length,24);
+assert.equal(vessels.filter(g=>/external_pudendal/i.test(g.name)).length,4);
 assert(pec.length >= 6);
 assert(skin.length > 100);
 for (const g of [...pelvis,...chest,...vessels]) {

@@ -325,7 +325,7 @@ const GENERIC_LABEL_REGEX =
   /(?:^|\b)(?:part\s*#?\d+|(?:—|-)\s*part\b|(?:object|mesh|primitive|submesh)(?:\s*#?\d+)?\b|node\s*#?\d+\b)|الجزء|^\d+$/i;
 
 const MALE_LEAK_REGEX =
-  /\b(?:prostat|testis|testes|testicular|epididym|ductus[\s_-]*deferens|vas[\s_-]*deferens|spermatic|seminal[\s_-]*vesicl|vesicule[\s_-]*seminale|bulbourethral|bulbo[\s_-]*uretral|cowper|corpus[\s_-]*cavernosum|corpora[\s_-]*cavernosa|corpus[\s_-]*spongiosum|glans|prepuce|foreskin|scrot|suspensory[\s_-]*ligament[\s_-]*of[\s_-]*penis|fundiform|penis|penile|bulb[\s_-]*of[\s_-]*penis|crus[\s_-]*of[\s_-]*penis|crura[\s_-]*of[\s_-]*penis|cremaster|male[\s_-]*urethra|hairs[\s_-]*of[\s_-]*head|pubic[\s_-]*hairs|pampiniform|dorsal[\s_-]*veins?[\s_-]*of[\s_-]*penis|deep[\s_-]*dorsal[\s_-]*vein[\s_-]*of[\s_-]*penis|dorsal[\s_-]*artery[\s_-]*of[\s_-]*penis|deep[\s_-]*artery[\s_-]*of[\s_-]*penis|dorsal[\s_-]*nerve[\s_-]*of[\s_-]*penis|cavernous[\s_-]*nerve|external[\s_-]*pudendal|genital[\s_-]*branch[\s_-]*of[\s_-]*genitofemoral|ilioinguinal)\b/i;
+  /\b(?:prostat|testis|testes|testicular|epididym|ductus[\s_-]*deferens|vas[\s_-]*deferens|spermatic|seminal[\s_-]*vesicl|vesicule[\s_-]*seminale|bulbourethral|bulbo[\s_-]*uretral|cowper|corpus[\s_-]*cavernosum|corpora[\s_-]*cavernosa|corpus[\s_-]*spongiosum|glans|prepuce|foreskin|scrot|suspensory[\s_-]*ligament[\s_-]*of[\s_-]*penis|fundiform|penis|penile|bulb[\s_-]*of[\s_-]*penis|crus[\s_-]*of[\s_-]*penis|crura[\s_-]*of[\s_-]*penis|cremaster|male[\s_-]*urethra|hairs[\s_-]*of[\s_-]*head|pubic[\s_-]*hairs|pampiniform|dorsal[\s_-]*veins?[\s_-]*of[\s_-]*penis|deep[\s_-]*dorsal[\s_-]*vein[\s_-]*of[\s_-]*penis|dorsal[\s_-]*artery[\s_-]*of[\s_-]*penis|deep[\s_-]*artery[\s_-]*of[\s_-]*penis|dorsal[\s_-]*nerve[\s_-]*of[\s_-]*penis|cavernous[\s_-]*nerve)\b/i;
 
 const FEMALE_LEAK_REGEX =
   /\b(?:uterus|ovary|ovaries|ovarian|fallopian|uterine[\s_-]*tube|salpinx|vagina|vaginal|vulva|clitoris|clitoral|labium|labia|mons[\s_-]*pubis|mammary[\s_-]*gland|breast|nipple|areola|broad[\s_-]*ligament|round[\s_-]*ligament[\s_-]*of[\s_-]*uterus|greater[\s_-]*vestibular|bartholin)\b/i;
@@ -655,7 +655,7 @@ async function runAudit() {
           ((stats.center.y > 0.68 && stats.center.y < 0.805) ||
             (stats.minY > 0.68 && stats.minY < 0.805)) &&
           (stats.center.z > 0.048 || stats.maxZ > 0.048) &&
-          !/\b(?:femoral|saphenous|obturator|gluteal|internal[\s_-]*pudendal|pudendal[\s_-]*nerve)\b/i.test(
+          !/\b(?:femoral|saphenous|obturator|gluteal|genitofemoral|(?:external|internal)[\s_-]*pudendal|pudendal[\s_-]*nerve)\b/i.test(
             labelAll
           )
         ) {
@@ -1065,12 +1065,13 @@ async function runAudit() {
       };
       for (const name of ({
         skeletal:['Hip_bone_Left','Hip_bone_Right','Sacrum','Coccyx'],
-        visceral:['Urethra','Urinary_bladder'], integumentary:['Pubic_hairs'], cardiovascular:[],
-        nervous:[], muscular:['Pubococcygeus_muscle_Left','Pubo-analis_muscle_Right']
+        visceral:['Urethra','Urinary_bladder'], integumentary:['Pubic_hairs'], cardiovascular:['Superficial_external_pudendal_artery_Left','External_pudendal_veins_Right'],
+        nervous:['Genital_branch_of_genitofemoral_nerve_Left'], muscular:['Pubococcygeus_muscle_Left','Pubo-analis_muscle_Right']
       })[layer]) {
         requirePart(base,name,true);
         requirePart(display,name,false);
       }
+      if (layer==='cardiovascular') requirePart(display,'Deep_external_pudendal_artery_Right',true);
       if (layer==='integumentary') requirePart(display,'Pectoral_fascia_Left',true);
       for (const child of donor.children) {
         requirePart(display,child.name,true);

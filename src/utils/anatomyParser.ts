@@ -1087,7 +1087,7 @@ function buildAnatomicalBaseMetadata(
       rawName, cleanName, laterality, cleanNameAr: term[0],
       system: systemOverride ?? (
         /artery|arterial|vein|venous/.test(baseLookupKey) ? 'cardiovascular' :
-        /intercostal branch|pudendal branch/.test(baseLookupKey) ? 'nervous' :
+        /intercostal branch|pudendal branch|genitofemoral nerve/.test(baseLookupKey) ? 'nervous' :
         /muscle|sphincter|tendinous arch/.test(baseLookupKey) ? 'muscular' : 'visceral'
       ),
       latinName: term[1] ?? cleanName, ta98Code: term[2] ?? 'TA98 Pending',

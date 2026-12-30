@@ -192,9 +192,6 @@ const MALE_ONLY_EXACT_TERMS: readonly string[] = [
   'lobules of testis',
   'rete testis',
   'efferent ductules',
-  'external pudendal',
-  'genital branch of genitofemoral',
-  'ilioinguinal',
   // Cord, Ducts, Perineal & Glands
   'deferens',
   'deferent',
@@ -242,9 +239,6 @@ const MALE_ONLY_PREFIX_STEMS: readonly string[] = [
 // Also support French hyphenated "bulbo-uretral" (becomes "bulbo uretral" after normalization)
 const MALE_ONLY_EXTRA_PHRASES: readonly string[] = [
   'bulbo uretral',
-  'external pudendal artery',
-  'external pudendal veins',
-  'genital branch of genitofemoral nerve',
 ];
 
 const FEMALE_ONLY_EXACT_TERMS: readonly string[] = [
@@ -296,7 +290,6 @@ const FEMALE_ONLY_PREFIX_STEMS: readonly string[] = [
   'ovari',
   'vagin',
   'clitorid',
-  'pudend',
 ];
 
 const SPATIAL_SAFE_SHARED_EXCLUSION_REGEX = compilePhraseRegex([
@@ -382,7 +375,7 @@ export function isFemaleOnlyText(rawText: string): boolean {
   if (!rawText) return false;
   if (RAW_FEMALE_TAG_REGEX.test(rawText) || /(?:^|\s)vh_f_/i.test(rawText)) return true;
   const normalized = normalizeAnatomicalTokens(rawText);
-  // Protect unisex internal pudendal vessels and pudendal nerve from matching `pudend*`
+  // Keep vessel and nerve names distinct from the pudendal cleft.
   const sanitized = normalized
     .replace(/\b(?:internal|external)\s+pudendal\b/g, ' ')
     .replace(/\bpudendal\s+(?:nerve|canal|artery|arteries|vein|veins)\b/g, ' ');
@@ -390,7 +383,7 @@ export function isFemaleOnlyText(rawText: string): boolean {
 }
 
 const PROTECTED_FEMALE_OR_SHARED_IN_GROIN_REGEX =
-  /\b(?:uterus|ovary|ovaries|ovarian|fallopian|uterine tube|vagina|urinary bladder|broad ligament|round ligament of uterus|clitor|mammary|breast|vh f|female|femoral|iliac|obturator|gluteal|internal pudendal|pudendal nerve|pudendal canal|pelvic|sacrum|coccyx|hip bone|pubic|ischium|ilium|rectum|anal|sigmoid|colon)\b/i;
+  /\b(?:uterus|ovary|ovaries|ovarian|fallopian|uterine tube|vagina|urinary bladder|broad ligament|round ligament of uterus|clitor|mammary|breast|vh f|female|femoral|iliac|obturator|gluteal|internal pudendal|external pudendal|genitofemoral|ilio ?inguinal|pudendal nerve|pudendal canal|pelvic|sacrum|coccyx|hip bone|pubic|ischium|ilium|rectum|anal|sigmoid|colon)\b/i;
 
 const PROTECTED_THIGH_AND_PELVIC_MUSCLE_REGEX =
   /\b(?:adductor|pectineus|gracilis|sartorius|quadriceps|rectus femoris|vastus|iliopsoas|psoas|iliacus|gluteus|piriformis|obturator|gemellus|quadratus femoris|tensor fasciae|rectus abdominis|pyramidalis|obliquus|transversus abdominis|levator ani)\b/i;

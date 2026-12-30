@@ -72,7 +72,18 @@ for(const system of ['visceral','cardiovascular','muscular','nervous']){
     }
   }
 }
-assert.equal(schematic,33);
+assert.equal(schematic,39);
+for(const base of ['Superficial_external_pudendal_artery','Deep_external_pudendal_artery',
+  'External_pudendal_veins','Genital_branch_of_genitofemoral_nerve','Ilio-inguinal_nerve','Ilioinguinal_nerve']){
+  const name=base+'_Left';
+  const mesh=new Mesh();mesh.name=name;
+  const bounds={center:new Vector3(.03,.79,.06),radius:.07,maxZ:.07,system:base.includes('nerve')?'nervous':'cardiovascular'};
+  const part={...atlas.parseAnatomicalString(name),worldCenter:bounds.center.toArray(),boundingRadius:.07};
+  for(const sex of ['male','female']){
+    assert(atlas.isMeshVisibleForSex(mesh,sex,bounds),sex+' '+name);
+    assert(atlas.isPartVisibleForSex(part,sex),sex+' '+name);
+  }
+}
 for(const system of ['visceral','cardiovascular']){
   const nodes=(await glb('female-integrated/'+system)).filter(n=>!n.getExtras().schematic && !/mammary|areola|nipple|lactiferous|breast/i.test(n.getName()));
   assert.equal(nodes.length,system==='visceral'?58:4);

@@ -44,3 +44,18 @@ assert.equal(pairs.filter(g=>/intercostal|pudendal/.test(g.name)).length,4);
 assert.equal(pairs.filter(g=>/arter|venous|vein/.test(g.name)).length,16);
 console.log(pairs.length,'two-ended paths',JSON.stringify(failed));
 assert.equal(failed.length,0);
+
+// Six fitted courses have a known proximal attachment only. Crossing unrelated
+// neighbouring vessels must not be mistaken for a successful attachment.
+const sharedVessels=await readLayer('zanatomy/cardiovascular',n=>/^(Great_saphenous_vein|Femoral_artery|Femoral_vein|Deep_external_pudendal_artery)_/.test(n));
+const parentNerves=await readLayer('zanatomy/nervous',n=>/^Genitofemoral_nerve_/.test(n));
+const branches=parts.filter(g=>/external_pudendal|genitofemoral/i.test(g.name));
+assert.equal(branches.length,6);
+for(const branch of branches){
+  const side=branch.name.split('_').at(-1);
+  const parent=/nerve/i.test(branch.name)?'Genitofemoral_nerve':
+    /veins/i.test(branch.name)?'Great_saphenous_vein':'Femoral_artery';
+  const candidates=[...sharedVessels,...parentNerves,...branches.filter(g=>g!==branch)];
+  assert.deepEqual(hits(branch,candidates),[parent+'_'+side],branch.name);
+}
+console.log('Six proximal neurovascular attachments verified.');

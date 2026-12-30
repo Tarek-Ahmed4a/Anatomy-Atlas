@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {readLayer,all} from '../atlasGeometry.mjs';
 
-async function writeGroup(dir,key,parts){
+export async function writeGroup(dir,key,parts){
   const list=[], chunks=[];
   for(const g of parts){
     const p=g.attributes.position;
@@ -18,7 +18,7 @@ async function writeGroup(dir,key,parts){
   await fs.writeFile(path.join(dir,key+'.bin'),Buffer.concat(chunks));
   await fs.writeFile(path.join(dir,key+'.json'),JSON.stringify(list));
 }
-async function importGroup(dir,key,layer){
+export async function importGroup(dir,key,layer){
   const file=path.join(dir,key);
   const list=JSON.parse(await fs.readFile(file+'.json','utf8'));
   const data=await fs.readFile(file+'.bin');

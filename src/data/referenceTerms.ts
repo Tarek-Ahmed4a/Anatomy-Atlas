@@ -3,6 +3,9 @@
 type Entry = [arabic: string, latin?: string, code?: string];
 const integratedTerms: Record<string, Entry> = {
   'retromammary connective tissue': ['النسيج الضام خلف الثدي'],
+  'superficial external pudendal artery': ['الشريان الفرجي الخارجي السطحي'],
+  'external pudendal veins': ['الأوردة الفرجية الخارجية'],
+  'genital branch of genitofemoral nerve': ['الفرع التناسلي للعصب الفخذي التناسلي'],
   'linea alba': ['الخط الأبيض للبطن', 'Linea alba'],
   'uterine artery proximal segment': ['الجزء القريب من الشريان الرحمي'],
   'uterine vein proximal segment': ['الجزء القريب من الوريد الرحمي'],
@@ -102,6 +105,9 @@ export function referenceTerm(name: string, rawName = name): Entry | undefined {
 // function, vascular supply or clinical advice of a different search hit.
 const context: [RegExp, string, string, string][] = [
   [/retromammary connective tissue/, 'Thorax', 'Loose connective tissue in the retromammary plane permits movement of the breast relative to the underlying fascia.', 'يسمح النسيج الضام الرخو خلف الثدي بحركته بالنسبة إلى اللفافة التي تحته.'],
+  [/superficial external pudendal artery/, 'Pelvis and Perineum', 'This branch of the femoral artery contributes to the blood supply of the labia majora.', 'يساهم هذا الفرع من الشريان الفخذي في تغذية الشفرين الكبيرين.'],
+  [/external pudendal veins/, 'Pelvis and Perineum', 'These veins drain part of the external genitalia into the great saphenous system.', 'تصرف هذه الأوردة جزءًا من الدم الوريدي للأعضاء التناسلية الخارجية إلى الجهاز الصافن الكبير.'],
+  [/genital branch of genitofemoral nerve/, 'Pelvis and Perineum', 'In females the genital branch travels with the round ligament in the inguinal canal and carries sensation from the mons pubis and labia majora.', 'يمر الفرع التناسلي مع الرباط المستدير للرحم في القناة الأربية، ويساهم في نقل الإحساس من جبل العانة والشفرين الكبيرين.'],
   [/linea alba/, 'Abdomen', 'The aponeuroses of the lateral abdominal muscles interlace in the midline between the xiphoid process and the pubic symphysis.', 'تتشابك سفاقات عضلات البطن الجانبية على الخط الناصف بين الناتئ الرهابي والارتفاق العاني.'],
   [/mammary (arterial|venous)/, 'Thorax', 'Medial branches link to the internal thoracic vessels. Lateral branches shown here link to the lateral thoracic vessels.', 'تتصل الفروع الإنسية بالأوعية الصدرية الداخلية، والفروع الوحشية الممثلة هنا بالأوعية الصدرية الوحشية.'],
   [/axillary mammary lymphatic/, 'Thorax', 'A major route of breast lymph drainage reaches the pectoral axillary nodes. Other routes exist.', 'يصل مسار رئيسي للتصريف اللمفي للثدي إلى العقد الإبطية الصدرية، وتوجد مسارات أخرى.'],
