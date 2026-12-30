@@ -1030,7 +1030,7 @@ async function runAudit() {
     const preview = 'public/models/female-integrated/';
     const frame = JSON.parse(fs.readFileSync(path.join(ROOT,'public/models/zanatomy/manifest.json'))).sharedWorldTransform;
     for (const [file,match,expected] of [
-      ['visceral', /^(?!.*lymphatic).*(mammary|breast|nipple|areol|lactiferous)/i, 16],
+      ['visceral', /^(?!.*lymphatic).*(mammary|breast|nipple|areol|lactiferous)/i, 18],
       ['skeletal', /./, 14], ['cardiovascular', /uterine_(artery|vein)$/i, 4],
     ]) {
       const {root} = loadGlbAsThreeScene(path.join(ROOT,preview,file+'.glb'));
@@ -1055,7 +1055,7 @@ async function runAudit() {
 
     for (const layer of ['integumentary','visceral','skeletal','cardiovascular','muscular','nervous']) {
       const {root:base} = loadGlbAsThreeScene(path.join(ROOT,'public/models/zanatomy/'+layer+'.glb'));
-      const {root:donor} = loadGlbAsThreeScene(path.join(ROOT,layer==='integumentary'?'public/models/female-preview':preview,layer+'.glb'));
+      const {root:donor} = loadGlbAsThreeScene(path.join(ROOT,preview,layer+'.glb'));
       const display = base.clone(true);
       loaded.attachFemaleReference(display, layer, donor);
       const requirePart = (tree,name,present) => {

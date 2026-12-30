@@ -1,4 +1,4 @@
-# Female reconstruction · Preview 4
+# Female reconstruction · Preview 5
 
 نسخة تجريبية على فرع مستقل. افتح Full Body واختر Female. جرّب إخفاء الجلد ثم عزل فصوص الثدي والأنسجة الدهنية، وراجع الحوض من الجانب. تظل مواضع العلامات تقريبية.
 
@@ -19,11 +19,22 @@ Open the local address Vite prints in a WebGL 2 browser. The release downloads i
 3. Enable **Skeletal**. Compare the compact and spongy parts of the ilium, pubis and ischium. Inspect sections through the hip joints and the relationship of bladder, uterus and rectum. Compare the pelvic and thoracic landmarks to their parent surfaces.
 4. Switch to Male and back to Female. Check for stale parts, repeated organs, unexpected selections and clipping artifacts.
 
-## Integrated preview · stages 2–4
+## Preview 5 · Surface and chest-wall reconstruction
+
+اختار Female في Full Body. للمقارنة الجانبية فعّل العضلات والأحشاء وأخفِ الجلد، ثم أعد الجلد إلى عتامة 100% وألغِ التحديد. يمكن تحديد النسيج الضام خلف الثدي من طبقة الأحشاء والخط الأبيض من طبقة العضلات.
+
+- The six viewer overlays live in `public/models/female-integrated`. Preview 1 is retained as build input. Preview 5 replaces the adipose envelopes with implicit surfaces fitted to the projected wall. It repositions both glands, their associated structures and branch endpoints. The paired retromammary layers and the linea alba are new educational approximations. Fat, muscle and fascia remain separate parts to support dissection.
+- A common deformation moves bowel segments posterior to the sampled abdominal wall. It preserves the same IDs. No patient-specific intestinal configuration is implied. The fit check does not establish the positions of the bowel relative to every other organ.
+- The skin pass welds coincident regional vertices, smooths the trunk and limbs, reshapes the chest, subdivides the surface and computes shared normals before restoring 248 region labels. The input head, hands and feet remain approximations. The model is still a hybrid.
+- `npm run audit:medical` decodes both generations, samples the posterior breast and anterior wall on a common 4 mm grid per side, checks the overlay and tests bowel triangles against selected abdominal muscles. The median difference is along the anterior axis. It is specific to this model and sampling window. It does not measure normal human tissue thickness or validate all anatomical relationships.
+- To regenerate these committed files, run `npm run models:integrate` from the repo root on Linux with Node, g++, Python 3, NumPy, SciPy and VTK installed. Tested with NumPy 2.3.5, SciPy 1.17.0 and VTK 9.3.1. Ordinary viewing and the JS tests need no Python. The same CC BY-SA terms described below apply to the adapted assets.
+- Anatomy references include [retromammary tissue](https://www.ncbi.nlm.nih.gov/books/NBK547666/), [fascial planes](https://pmc.ncbi.nlm.nih.gov/articles/PMC5409895/) and [the rectus sheath and linea alba](https://www.ncbi.nlm.nih.gov/books/NBK537153/).
+
+## Previous integrated preview · stages 2–4
 
 للمراجعة افتح Full Body واختار Female. اقفل X-Ray واضبط Opacity للجلد على 100%. أخفِ الجلد وشغّل Visceral وCardiovascular وNervous. ابحث عن Ovarian vein وقارن المصب في الناحيتين. جرّب إخفاء الدهون فوق الفصوص، ثم شغّل Landmarks. راجع الحوض مع العضلات والعظام ومن الجانب، وبدّل للنموذج الذكري للتأكد من الفصل.
 
-The viewer loads the original preview skin and five compressed overlays from `public/models/female-integrated`. The remaining preview files are retained as build inputs. Run `npm run models:integrate` to regenerate the overlays, then `npm run audit:medical` and `npm run build`. No generation runs in the browser. No new dependencies, controls or paid services are required.
+Preview 4 loaded the original preview skin and five compressed overlays from `public/models/female-integrated`. The remaining preview files are retained as build inputs. Run `npm run models:integrate` to regenerate the overlays, then `npm run audit:medical` and `npm run build`. No generation runs in the browser. No new dependencies, controls or paid services are required.
 
 - **Chest and pelvis.** Sixteen blood vessel segments, four nerve branches and six illustrative lymphatic paths connect to existing structures. The four proximal uterine segments continue the four donor segments. The ovarian veins end at different vessels on the two sides. The viewer retains the relevant lymph nodes in Visceral. These curves represent selected courses, with illustrative diameters and independent selection. Contact means mesh surfaces intersect at the ends. They do not simulate a continuous lumen, flow or a complete anastomotic network.
 - **Pelvic floor and urinary tract.** The overlay refits eight paired muscle and fascial components, adjusts the anterior pelvis, bladder and ureters, and supplies a schematic urethra, striated sphincter band, anal canal and puborectalis sling. The donor endpoints, shared body and newly modelled structures come from different sources. No clinical precision or exact insertion footprint is implied.

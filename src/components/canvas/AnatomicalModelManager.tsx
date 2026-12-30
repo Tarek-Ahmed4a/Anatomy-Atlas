@@ -1388,8 +1388,7 @@ const SketchfabSystemGlbContent: React.FC<{
   const usePreview = biologicalSex === 'female' && entry.alignment.useSharedOrigin &&
     ['skeletal', 'visceral', 'cardiovascular', 'integumentary', 'nervous', 'muscular'].includes(entry.system);
   // Female skin is a complete surface, not a second shell on top of the original.
-  const folder = entry.system === 'integumentary' ? 'female-preview' : 'female-integrated';
-  const previewUrl = resolveAssetUrl('/models/' + folder + '/' + entry.system + '.glb');
+  const previewUrl = resolveAssetUrl('/models/female-integrated/' + entry.system + '.glb?v=5');
   const urls = [resolveAssetUrl(entry.localPath), ...(usePreview ? [previewUrl] : [])];
   const [gltf, reference] = useGLTF(urls, true, true, registerCustomGlbExtensions);
   const registry = useSceneMeshRegistry();

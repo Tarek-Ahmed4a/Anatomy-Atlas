@@ -29,15 +29,15 @@ async function read(file, match = () => true) {
     return geometry;
   });
 }
-const skin = await read('female-preview/integumentary');
+const skin = await read('female-integrated/integumentary');
 const pelvis = await read('female-integrated/skeletal');
 const organs = await read('female-integrated/visceral');
 const vessels = await read('female-integrated/cardiovascular');
 const chest = organs.filter(g=>!g.name.includes('lymphatic') && /mammary|areola|nipple|lactiferous|breast/i.test(g.name));
 const pec = await read('zanatomy/muscular', n => /pectoralis_major/i.test(n));
-assert.equal(chest.length,16);
+assert.equal(chest.length,18);
 assert.equal(pelvis.length,14);
-assert.equal(organs.length,82);
+assert.equal(organs.length,84);
 assert.equal(vessels.length,20);
 assert(pec.length >= 6);
 assert(skin.length > 100);

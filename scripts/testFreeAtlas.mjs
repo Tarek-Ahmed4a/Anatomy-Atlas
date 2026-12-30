@@ -72,7 +72,7 @@ for(const system of ['visceral','cardiovascular','muscular','nervous']){
     }
   }
 }
-assert.equal(schematic,30);
+assert.equal(schematic,33);
 for(const system of ['visceral','cardiovascular']){
   const nodes=(await glb('female-integrated/'+system)).filter(n=>!n.getExtras().schematic && !/mammary|areola|nipple|lactiferous|breast/i.test(n.getName()));
   assert.equal(nodes.length,system==='visceral'?58:4);

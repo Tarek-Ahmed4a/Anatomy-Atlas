@@ -2,6 +2,8 @@
 // without an exact match uncoded rather than assigning the whole organ's ID.
 type Entry = [arabic: string, latin?: string, code?: string];
 const integratedTerms: Record<string, Entry> = {
+  'retromammary connective tissue': ['النسيج الضام خلف الثدي'],
+  'linea alba': ['الخط الأبيض للبطن', 'Linea alba'],
   'uterine artery proximal segment': ['الجزء القريب من الشريان الرحمي'],
   'uterine vein proximal segment': ['الجزء القريب من الوريد الرحمي'],
   'ovarian artery': ['الشريان المبيضي', 'Arteria ovarica'],
@@ -99,6 +101,8 @@ export function referenceTerm(name: string, rawName = name): Entry | undefined {
 // Regional context only. A wall, opening or ligament must not inherit the
 // function, vascular supply or clinical advice of a different search hit.
 const context: [RegExp, string, string, string][] = [
+  [/retromammary connective tissue/, 'Thorax', 'Loose connective tissue in the retromammary plane permits movement of the breast relative to the underlying fascia.', 'يسمح النسيج الضام الرخو خلف الثدي بحركته بالنسبة إلى اللفافة التي تحته.'],
+  [/linea alba/, 'Abdomen', 'The aponeuroses of the lateral abdominal muscles interlace in the midline between the xiphoid process and the pubic symphysis.', 'تتشابك سفاقات عضلات البطن الجانبية على الخط الناصف بين الناتئ الرهابي والارتفاق العاني.'],
   [/mammary (arterial|venous)/, 'Thorax', 'Medial branches link to the internal thoracic vessels. Lateral branches shown here link to the lateral thoracic vessels.', 'تتصل الفروع الإنسية بالأوعية الصدرية الداخلية، والفروع الوحشية الممثلة هنا بالأوعية الصدرية الوحشية.'],
   [/axillary mammary lymphatic/, 'Thorax', 'A major route of breast lymph drainage reaches the pectoral axillary nodes. Other routes exist.', 'يصل مسار رئيسي للتصريف اللمفي للثدي إلى العقد الإبطية الصدرية، وتوجد مسارات أخرى.'],
   [/intercostal branch to areola/, 'Thorax', 'Intercostal nerve branches provide sensation to the nipple and areola. Their levels and branching vary.', 'تنقل فروع الأعصاب الوربية الإحساس من الحلمة والهالة، وتختلف مستوياتها وتفرعاتها.'],

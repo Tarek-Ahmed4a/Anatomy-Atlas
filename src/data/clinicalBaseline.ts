@@ -5549,7 +5549,7 @@ export function resolveClinicalBaseline(part: AnatomicalPartInfo): ResolvedBasel
         profile.bookSourceLabel = undefined;
       }
     }
-    if (/^VH_F_/i.test(part.rawName) && /branch|pathway|proximal segment|ovarian (artery|vein)|female urethra|external urethral sphincter|anal canal|puborectalis/i.test(title)) {
+    if (/^VH_F_/i.test(part.rawName) && /branch|pathway|proximal segment|ovarian (artery|vein)|female urethra|external urethral sphincter|anal canal|puborectalis|retromammary|linea alba|mammary adipose/i.test(title)) {
       profile.summaryEn += ' The 3D geometry is schematic. Course and dimensions are approximate.';
       profile.summaryAr += ' التمثيل ثلاثي الأبعاد تعليمي، والمسار والأبعاد تقريبية.';
     }

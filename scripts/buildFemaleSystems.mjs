@@ -1,5 +1,6 @@
 // Run from repo root. Source files remain unmodified. All modelling is in mm.
 import fs from 'node:fs/promises';
+import {sculpt} from './sculpt/build.mjs';
 import {Document} from '@gltf-transform/core';
 import {draco} from '@gltf-transform/functions';
 import {LatheGeometry, Vector2, Vector3, Color, TubeGeometry, CatmullRomCurve3, MathUtils} from 'three';
@@ -53,6 +54,8 @@ for(const g of sourceMuscles){
   });
   add('muscular',g.name,g,{adaptedFrom:g.name});
 }
+// Refit soft tissue before computing the vessel and nerve anchor points.
+await sculpt(layers);
 const anchor=(name,seed)=>({name,point:nearest(name,seed)});
 function route(layer,name,radius,...steps) {
   const points=steps.map(s=>new Vector3(...(s.point??s)));
@@ -118,13 +121,13 @@ for(const [side,s] of [['Left',1],['Right',-1]]){
   blood('medial_mammary_venous_branch',1.12,z('Internal_thoracic_veins',15,left?1386:1339,76),...(left?[]:[p(22,1316,81)]),
     p(25,1314,90),p(28,1314.9,101),p(32,1312,114),p(49,1305,135),breast(70,1284,160));
   blood('lateral_mammary_arterial_branch',1.03,z('Lateral_thoracic_artery',126,1295,63),
-    p(136,1292,95),p(128,1290,137),breast(124,1290,165));
+    p(136,1292,95),p(122,1290,127),breast(111,1290,146));
   blood('lateral_mammary_venous_branch',1.25,z('Lateral_thoracic_vein',126,1290,65),
-    p(134,1285,96),p(126,1283,137),breast(122,1282,163));
-  lymph('axillary_mammary_lymphatic_pathway',breast(123,1311,158),p(131,1324,126),
-    p(135,1335,83),z('Anterior_axillary_nodes',121,1342,40));
+    p(134,1285,96),p(120,1283,129),breast(110,1282,147));
+  lymph('axillary_mammary_lymphatic_pathway',breast(106,1302,144),p(119,1318,111),
+    p(131,1335,76),z('Anterior_axillary_nodes',121,1342,40));
   nerve('intercostal_branch_to_areola',z('Intercostal_nerves',95,1310,40),
-    p(130,1285,106),p(120,1275,165),anchor('VH_F_Areola_'+lower,p(102,1260,197)));
+    p(130,1285,106),p(111,1275,150),anchor('VH_F_Areola_'+lower,p(94,1264,185)));
 }
 for(const [layer,parts] of Object.entries(layers)){
   const doc=new Document(),buf=doc.createBuffer(),scene=doc.createScene();
@@ -138,13 +141,13 @@ for(const [layer,parts] of Object.entries(layers)){
   const materials=new Map();
   for(const g of parts){
     const name=g.name;
-    const color=/arter/i.test(name)?'ce4244':/vein|venous/i.test(name)?'456ca8':/lymphatic/.test(name)?'4fae89':
+    const color=/Linea_alba|Retromammary/.test(name)?'e4c4a4':/arter/i.test(name)?'ce4244':/vein|venous/i.test(name)?'456ca8':/lymphatic/.test(name)?'4fae89':
       layer==='nervous'?'f2cc65':layer==='muscular'?'bd6154':'d88b80';
     const rgba=(layer!=='cardiovascular'&&colors.get(name))||[...new Color('#'+color).toArray(),1];
     const key=rgba.join(',');
     if(!materials.has(key)) materials.set(key,doc.createMaterial().setBaseColorFactor(rgba).setMetallicFactor(0).setRoughnessFactor(.64));
     g.applyMatrix4(local);
-    g.computeVertexNormals();
+    if(!g.attributes.normal) g.computeVertexNormals();
     const prim=doc.createPrimitive().setAttribute('POSITION',attr(g.attributes.position.array,'VEC3'))
       .setAttribute('NORMAL',attr(g.attributes.normal.array,'VEC3')).setIndices(attr(g.index.array,'SCALAR')).setMaterial(materials.get(key));
     scene.addChild(doc.createNode(name).setExtras({...g.userData,previewFemale:true}).setMesh(doc.createMesh(name).addPrimitive(prim)));

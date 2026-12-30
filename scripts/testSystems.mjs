@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
 import {all,mm,readLayer,nearest,intersects} from './atlasGeometry.mjs';
-const skin=await readLayer('female-preview/integumentary');
+const skin=await readLayer('female-integrated/integumentary');
 const bones=await readLayer('zanatomy/skeletal',n=>/rib|sternum|costal_cartilage|clavicle|vertebra/i.test(n));
 await readLayer('zanatomy/cardiovascular',n=>/internal_iliac|thoracic|Abdominal_aorta|renal_vein|vena_cava/i.test(n));
 await readLayer('zanatomy/visceral',n=>/axillary_nodes|iliac_nodes|lumbar_nodes|Renal_pelvis/.test(n));
