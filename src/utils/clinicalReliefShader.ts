@@ -15,7 +15,9 @@ export type AnatomicalHighlightState = 0 | 1 | 2; // 0 = normal, 1 = hovered, 2 
 export function cloneClinicalHighlightMaterial(
   srcMat: THREE.Material
 ): THREE.Material {
-  return srcMat.clone();
+  const cloned = srcMat.clone();
+  cloned.userData = { ...srcMat.userData };
+  return cloned;
 }
 
 /**
@@ -28,14 +30,17 @@ export function setClinicalHighlightState(
   highlightState: AnatomicalHighlightState,
   subtleIsolated: boolean = false
 ): void {
+  const isSkin = mat.userData?.__anatomicalSystem === 'integumentary';
   const stdMat = mat as THREE.MeshStandardMaterial;
   if (stdMat && 'emissive' in stdMat && stdMat.emissive) {
     if (highlightState === 2) {
       stdMat.emissive.copy(SELECTED_EMISSIVE_COLOR);
-      stdMat.emissiveIntensity = subtleIsolated ? 0.05 : 0.15;
+      stdMat.emissiveIntensity = isSkin
+        ? subtleIsolated ? 0.03 : 0.065
+        : subtleIsolated ? 0.05 : 0.15;
     } else if (highlightState === 1) {
       stdMat.emissive.copy(HOVERED_EMISSIVE_COLOR);
-      stdMat.emissiveIntensity = 0.09;
+      stdMat.emissiveIntensity = isSkin ? 0.028 : 0.09;
     } else {
       stdMat.emissive.copy(ZERO_EMISSIVE_COLOR);
       stdMat.emissiveIntensity = 0;

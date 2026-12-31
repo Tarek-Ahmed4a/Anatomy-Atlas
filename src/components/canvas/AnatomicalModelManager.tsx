@@ -1387,10 +1387,16 @@ const SketchfabSystemGlbContent: React.FC<{
   const biologicalSex = useAnatomyStore((s) => s.biologicalSex);
   const usePreview = biologicalSex === 'female' && entry.alignment.useSharedOrigin &&
     ['skeletal', 'visceral', 'cardiovascular', 'integumentary', 'nervous', 'muscular'].includes(entry.system);
+  const usePortraitDetails = usePreview && entry.system === 'integumentary';
   // Female skin is a complete surface, not a second shell on top of the original.
-  const previewUrl = resolveAssetUrl('/models/female-integrated/' + entry.system + '.glb?v=6');
-  const urls = [resolveAssetUrl(entry.localPath), ...(usePreview ? [previewUrl] : [])];
-  const [gltf, reference] = useGLTF(urls, true, true, registerCustomGlbExtensions);
+  const previewUrl = resolveAssetUrl('/models/female-integrated/' + entry.system + '.glb?v=7');
+  const portraitDetailsUrl = resolveAssetUrl('/models/female-integrated/portrait_details.glb?v=7');
+  const urls = [
+    resolveAssetUrl(entry.localPath),
+    ...(usePreview ? [previewUrl] : []),
+    ...(usePortraitDetails ? [portraitDetailsUrl] : []),
+  ];
+  const [gltf, reference, portraitDetails] = useGLTF(urls, true, true, registerCustomGlbExtensions);
   const registry = useSceneMeshRegistry();
   const clippingPlane = useClippingPlane();
   const clippingPlanesList = useMemo(() => [clippingPlane], [clippingPlane]);
@@ -1413,6 +1419,19 @@ const SketchfabSystemGlbContent: React.FC<{
       void ATLAS_PROCESSING_REV;
       const clone = gltf.scene.clone(true);
       if (reference) attachFemaleReference(clone, entry.system, reference.scene);
+      if (portraitDetails) {
+        const pClone = portraitDetails.scene.clone(true);
+        pClone.traverse((node) => {
+          if ((node as THREE.Mesh).isMesh) {
+            const m = node as THREE.Mesh;
+            m.userData.__isFemalePortraitDetail = true;
+            m.userData.__isFemaleCosmeticEye = /Eyeball_cosmetic/i.test(m.name);
+            m.userData.__isFemaleCosmeticHair = /Hair_cosmetic|Eyebrows_cosmetic|Eyelashes_cosmetic/i.test(m.name);
+            m.userData.previewFemale = true;
+          }
+        });
+        clone.add(pClone);
+      }
       if (entry.alignment.rotationEuler) {
         clone.rotation.set(...entry.alignment.rotationEuler);
       }
@@ -1725,7 +1744,9 @@ const SketchfabSystemGlbContent: React.FC<{
           );
         }
 
+        const isPortraitDetail = Boolean(mesh.userData.__isFemalePortraitDetail);
         const isFemaleSuppressedHair =
+          !isPortraitDetail &&
           meshSystem === 'integumentary' &&
           Boolean(entry.alignment?.useSharedOrigin) &&
           /\b(?:hairs?[\s_]+of[\s_]+head|pubic[\s_]+hairs?)\b/i.test(
@@ -1753,8 +1774,12 @@ const SketchfabSystemGlbContent: React.FC<{
           __localCenter: geomLocalCenter,
           __explodeClusterId: explodeClusterId,
           __sharedMaterial: mesh.material,
-          __origRaycast: mesh.raycast,
+          __origRaycast: isPortraitDetail ? NOOP_RAYCAST : mesh.raycast,
         };
+        if (isPortraitDetail) {
+          mesh.raycast = NOOP_RAYCAST;
+          mesh.layers.enable(0);
+        }
         mesh.userData.__cachedPartInfo = parseAnatomicalMesh(
           mesh,
           meshSystem,
@@ -1773,7 +1798,7 @@ const SketchfabSystemGlbContent: React.FC<{
         ],
         registeredMeshes: meshes,
       };
-    }, [gltf.scene, reference?.scene, entry]);
+    }, [gltf.scene, reference?.scene, portraitDetails?.scene, entry]);
 
   useEffect(() => {
     registeredMeshes.forEach((m) => registerSceneMesh(m, registry));
@@ -1827,16 +1852,22 @@ const SketchfabSystemGlbContent: React.FC<{
       mat.shadowSide = mat.side;
       mat.clippingPlanes = sharedSliced ? clippingPlanesList : [];
       mat.clipShadows = sharedSliced;
-      mat.transparent = needsTransparency || origTransparent;
+      const isHairAlphaPbr = Boolean(mat.userData?.__isFemaleHairPbr);
+      const isAlphaTestHair = isHairAlphaPbr && mat.alphaTest > 0;
+      mat.transparent = isAlphaTestHair
+        ? needsTransparency
+        : needsTransparency || origTransparent;
       mat.opacity =
         origTransparent && targetOpacity >= 0.99
           ? origOpacity
           : targetOpacity;
       mat.depthWrite = xrayGhostMode
         ? false
-        : meshSystem === 'integumentary'
-          ? targetOpacity > 0.85
-          : !needsTransparency;
+        : isHairAlphaPbr
+          ? isAlphaTestHair && targetOpacity > 0.85
+          : meshSystem === 'integumentary'
+            ? targetOpacity > 0.85
+            : !needsTransparency;
 
       const baseEmissive =
         (mat.userData?.__baseEmissive as THREE.Color | undefined) ??
@@ -1891,7 +1922,34 @@ const SketchfabSystemGlbContent: React.FC<{
         isolatedPartId !== rawId &&
         (!isolatedGroupId || organGroupId !== isolatedGroupId);
 
-      const isVisible =
+      const isPortraitDetail = Boolean(mesh.userData?.__isFemalePortraitDetail);
+      let isVisible: boolean;
+      if (isPortraitDetail) {
+        const effSkinOpacity = xrayGhostMode
+          ? 0.08
+          : THREE.MathUtils.clamp(
+              (systemOpacity.integumentary ?? 1.0) * (isInternalSelection ? 0.48 : 1.0),
+              0.04,
+              1.0
+            );
+        const basePortraitOn =
+          biologicalSex === 'female' &&
+          activeSystems.integumentary &&
+          !xrayGhostMode &&
+          isolatedPartId === null;
+        if (mesh.userData?.__isFemaleCosmeticEye) {
+          isVisible = basePortraitOn && effSkinOpacity >= 0.85 && !slicing.enabled;
+        } else {
+          // Hair / eyebrows / eyelashes fade out below 0.25 skin opacity
+          isVisible = basePortraitOn && effSkinOpacity >= 0.25;
+        }
+        mesh.visible = isVisible;
+        mesh.raycast = NOOP_RAYCAST;
+        mesh.layers.enable(0);
+        continue;
+      }
+
+      isVisible =
         !isHiddenForSex &&
         activeSystems[meshSystem] &&
         !isHiddenByPeel &&
@@ -2625,6 +2683,7 @@ const NativeCanvasClickPicker: React.FC = () => {
             !mesh.userData?.__isNoiseFiltered &&
             !mesh.userData?.__isNoiseSubmesh &&
             !mesh.userData?.__isStencilHelper &&
+            !mesh.userData?.__isFemalePortraitDetail &&
             isHierarchyVisible(mesh)
           ) {
             visibleMeshes.push(mesh);
@@ -3015,6 +3074,7 @@ export const AnatomicalModelManager: React.FC = () => {
         mesh.userData?.__isStencilHelper ||
         mesh.userData?.__isNoiseFiltered ||
         mesh.userData?.__isNoiseSubmesh ||
+        mesh.userData?.__isFemalePortraitDetail ||
         !mesh.name
       ) {
         continue;

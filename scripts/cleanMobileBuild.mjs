@@ -143,12 +143,14 @@ if (useCompactMobileBooks) {
   );
 }
 
-// 3. Remove unused legacy female/*.glb directory if present
-const legacyFemaleDir = path.join(DIST_DIR, 'models', 'female');
-if (fs.existsSync(legacyFemaleDir)) {
-  removedBytes += sumDirectoryBytes(legacyFemaleDir);
-  fs.rmSync(legacyFemaleDir, { recursive: true, force: true });
-  removedCount += 1;
+// 3. Remove unused legacy female/*.glb and offline build-input directories if present
+for (const deadSub of ['female', 'female-preview', 'hra-pelvis']) {
+  const deadDir = path.join(DIST_DIR, 'models', deadSub);
+  if (fs.existsSync(deadDir)) {
+    removedBytes += sumDirectoryBytes(deadDir);
+    fs.rmSync(deadDir, { recursive: true, force: true });
+    removedCount += 1;
+  }
 }
 
 // 4. Strip bulky standalone NIH GLBs except manifest.json and the 7 female Z-Anatomy supplement organs

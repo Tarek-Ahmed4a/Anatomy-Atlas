@@ -6,6 +6,7 @@ release/
 *.local
 tsconfig.tsbuildinfo
 .audit-tmp/
+.cache/
 
 # Native mobile workspace (regenerated via npx cap add android && npx cap sync android)
 android/

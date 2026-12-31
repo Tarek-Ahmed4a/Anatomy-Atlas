@@ -164,19 +164,94 @@ export function cloneAndEnhanceNihMaterial(
   preserveAuthoredMaterial = false,
   maxAnisotropy = 8
 ): THREE.Material {
-  const mat = sourceMat.clone();
+  const matName = sourceMat.name || '';
   const textured = hasAnyTextureMap(sourceMat);
   const effectivePreserve = preserveAuthoredMaterial || textured;
   const authoredSide = sourceMat.side ?? THREE.FrontSide;
-  const targetSide = effectivePreserve ? authoredSide : THREE.FrontSide;
-  mat.userData.__origSide = targetSide;
-  mat.userData.__origTransparent = Boolean(sourceMat.transparent);
+  const targetSide = authoredSide;
+
+  let mat: THREE.Material;
+  const srcStd = sourceMat as PbrMaterialMaps;
+  const isFemalePbr = /^Female_(?:Skin|Eye|Hair|Eyebrows|Eyelashes)_PBR/i.test(matName);
+  if (
+    sourceMat instanceof THREE.MeshStandardMaterial &&
+    isFemalePbr
+  ) {
+    const phys = new THREE.MeshPhysicalMaterial({
+      name: matName,
+      color: srcStd.color ? srcStd.color.clone() : new THREE.Color('#ffffff'),
+      map: srcStd.map ?? null,
+      normalMap: srcStd.normalMap ?? null,
+      roughnessMap: srcStd.roughnessMap ?? null,
+      metalnessMap: srcStd.metalnessMap ?? null,
+      aoMap: srcStd.aoMap ?? null,
+      emissive: srcStd.emissive ? srcStd.emissive.clone() : new THREE.Color('#000000'),
+      emissiveIntensity: srcStd.emissiveIntensity ?? 0,
+      roughness: srcStd.roughness ?? 1.0,
+      metalness: srcStd.metalness ?? 0.0,
+      transparent: Boolean(srcStd.transparent),
+      opacity: typeof srcStd.opacity === 'number' ? srcStd.opacity : 1.0,
+      alphaTest: typeof srcStd.alphaTest === 'number' ? srcStd.alphaTest : 0,
+      depthWrite: typeof srcStd.depthWrite === 'boolean' ? srcStd.depthWrite : true,
+      side: authoredSide,
+      vertexColors: hasVertexColors || Boolean(srcStd.vertexColors),
+    });
+
+    if (/^Female_Skin_PBR/i.test(matName)) {
+      phys.normalScale = new THREE.Vector2(0.22, 0.22);
+      phys.sheen = 0.28;
+      phys.sheenRoughness = 0.72;
+      phys.sheenColor = new THREE.Color('#efb59f');
+      phys.clearcoat = 0.05;
+      phys.clearcoatRoughness = 0.48;
+      phys.envMapIntensity = 0.48;
+      phys.userData.__isFemaleSkinPbr = true;
+    } else if (/^Female_Eye_PBR/i.test(matName)) {
+      phys.roughness = 0.10;
+      phys.metalness = 0.0;
+      phys.clearcoat = 1.0;
+      phys.clearcoatRoughness = 0.03;
+      phys.envMapIntensity = 1.25;
+      phys.userData.__isFemaleEyePbr = true;
+    } else if (/^Female_Hair_PBR/i.test(matName)) {
+      phys.side = THREE.DoubleSide;
+      phys.normalScale = new THREE.Vector2(0.45, 0.45);
+      phys.roughness = 0.46;
+      phys.metalness = 0.0;
+      phys.sheen = 0.35;
+      phys.sheenRoughness = 0.5;
+      phys.sheenColor = new THREE.Color('#8d6448');
+      phys.alphaTest = 0.40;
+      phys.transparent = false;
+      phys.depthWrite = true;
+      phys.envMapIntensity = 0.65;
+      phys.userData.__isFemaleHairPbr = true;
+    } else {
+      // Eyebrows / Eyelashes (true 3D strand geometry!)
+      phys.side = THREE.DoubleSide;
+      phys.roughness = 0.58;
+      phys.metalness = 0.0;
+      phys.transparent = false;
+      phys.depthWrite = true;
+      phys.envMapIntensity = 0.35;
+      phys.userData.__isFemaleHairPbr = true;
+    }
+
+    mat = phys;
+  } else {
+    mat = sourceMat.clone();
+  }
+
+  const finalSide =
+    mat.userData?.__isFemaleHairPbr ? THREE.DoubleSide : targetSide;
+  mat.userData.__origSide = finalSide;
+  mat.userData.__origTransparent = Boolean(mat.transparent);
   mat.userData.__origOpacity =
-    typeof sourceMat.opacity === 'number' ? sourceMat.opacity : 1;
+    typeof mat.opacity === 'number' ? mat.opacity : 1;
   mat.userData.__preserveAuthoredMaterial = effectivePreserve;
   mat.userData.__hasTextureMap = textured;
-  mat.side = targetSide;
-  mat.shadowSide = targetSide;
+  mat.side = finalSide;
+  mat.shadowSide = finalSide;
 
   const std = mat as PbrMaterialMaps;
 
@@ -232,7 +307,8 @@ export function getOrCreateSharedStandardMaterial(
   nonPooledMaterialsOut?: SharedSystemMaterialEntry[],
   useAtlasFinish = false
 ): THREE.Material {
-  if (preserveAuthoredMaterial || hasAnyTextureMap(sourceMat)) {
+  const isFemalePbr = /^Female_(?:Skin|Eye|Hair|Eyebrows|Eyelashes)_PBR/i.test(sourceMat.name || '');
+  if (preserveAuthoredMaterial || hasAnyTextureMap(sourceMat) || isFemalePbr) {
     const dedicated = cloneAndEnhanceNihMaterial(
       sourceMat,
       system,
@@ -263,7 +339,7 @@ export function getOrCreateSharedStandardMaterial(
   const alphaTestSig =
     typeof std.alphaTest === 'number' ? std.alphaTest.toFixed(2) : '0.00';
   const flatSig = std.flatShading ? 1 : 0;
-  const sideSig = THREE.FrontSide;
+  const sideSig = sourceMat.side ?? THREE.FrontSide;
   const finish = useAtlasFinish && !hasVertexColors && !std.transparent && opacitySig === '1.000'
     ? atlasFinish(system, structureHint)
     : undefined;

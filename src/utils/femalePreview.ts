@@ -8,7 +8,7 @@ const localVessels = /^(?:Superficial_external_pudendal_artery|External_pudendal
 const localNerves = /^Genital_branch_of_genitofemoral_nerve_(?:Left|Right)$/i;
 const pelvicFloor = /^(?:Pubococcygeus_muscle|Pubo-analis_muscle|Iliococcygeus_muscle|Tendinous_arch_of_levator_ani)_(?:Left|Right)$/i;
 const pelvicBones = /^(?:Hip_bone_(?:Left|Right)|Sacrum|Coccyx)(?:_\d+)?$/i;
-const replacedViscera = /^(?:Jejunum|(?:Ascending|Descending|Transverse|Sigmoid)_colon|Vermiform_appendix|(?:Omental|Free|Mesocolic)_taenia|Ureter_(?:Left|Right)|Urinary_bladder|Urethra)(?:_\d+)?$/i;
+const replacedViscera = /^(?:Jejunum|(?:Ascending|Descending|Transverse|Sigmoid)_colon|Vermiform_appendix|Meso-?appendix|(?:Omental|Free|Mesocolic)_taenia|Ureter_(?:Left|Right)|Urinary_bladder|Urethra)(?:_\d+)?$/i;
 
 export function attachFemaleReference(root: Object3D, layer: string, reference: Object3D) {
   // Only edit the display clone. The GLTF cache is also used by the male view.

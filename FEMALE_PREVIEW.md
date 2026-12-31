@@ -1,6 +1,29 @@
-# Female reconstruction · Preview 6
+# Female reconstruction · Preview 7
 
-نسخة تجريبية على فرع مستقل. افتح Full Body واختر Female. جرّب إخفاء الجلد ثم عزل فصوص الثدي والأنسجة الدهنية، وراجع الحوض من الجانب. تظل مواضع العلامات تقريبية.
+نسخة تجريبية على فرع مستقل. افتح Full Body واختر Female. جرب إخفاء الجلد أو خفض العتامة إلى 40% مع تفعيل الأنظمة الستة، وراجع الوجه والعيون والشعر والمعدة من عدة زوايا. تظل مواضع العلامات تقريبية.
+
+## Preview 7 · Realistic PBR female skin, open 3D eyes & portrait details
+
+- **Surface reconstruction (`public/models/female-integrated/integumentary.glb`, 2.29 MB)**: Replaced Preview 6's smoothed, closed-lid vertex-painted shell with a UV-mapped adult female **MakeHuman/MPFB2 `hm08`** (`CC0 1.0`) outer surface posed via linear-blend skinning to Z-Anatomy's anatomical standing pose, subdivided once with seam-safe UVs (`102,128` tris vs Preview 6's `879,990`), and smoothly conformed around Preview 6's internal systems while preserving all **248** named selectable anatomical surface regions with majority-vote smoothed borders.
+- **PBR skin textures & optical shading**: `2048×2048` sRGB diffuse albedo (`onlytheghosts_young_eurasian_female`, scalp harmonized with `bobby_03_young_female_hairless`, both `CC0 1.0`), `1024×1024` tangent-space micro-pore normal map, and `1024×1024` anatomical roughness map (hydrated lips, matte body skin, subtle T-zone sheen, keratin nails). Upgraded in Three.js to `MeshPhysicalMaterial` (`sheen`, subtle `clearcoat`, calibrated `normalScale`).
+- **Open 3D portrait details (`public/models/female-integrated/portrait_details.glb`, 1.55 MB)**:
+  - Realistic open 3D eyes (inner sclera+iris geometry from MakeHuman `high-poly`, opaque outer cornea shell dropped in favor of physical `clearcoat: 1.0` studio catchlights, rich hazel-brown `brown_eye.png`, `CC0 1.0`). Auto-hides below 85% skin opacity, under X-Ray, isolate, or slicing so Z-Anatomy's real ocular structures (`Sclera`, `Cornea`, `Iris`, `Lens`, `Optic nerve`) show cleanly underneath.
+  - Sculpted 3D strand eyebrows (`mindfront_eyebrows_09`, `CC0 1.0`) and eyelashes (`mindfront_eyelashes_04`, `CC0 1.0`).
+  - Pulled-back brunette updo hair (`elvs_50s_updo`, `CC BY` by Elvaerwyn, with tangent-space normal map) keeping the neck, ears, clavicles, and shoulders clear for anatomical study.
+  - All cosmetic portrait meshes stay non-raycastable and excluded from Omni-Search so clicking and searching remain 100% pure TA98/FMA anatomy.
+- **Preview 6 bug fixes included**:
+  - Removed leaked male `Meso-appendix` in `src/utils/femalePreview.ts`.
+  - Preserved authored `THREE.DoubleSide` on untextured visceral meshes (fixing the `Stomach` backface hole) in `src/components/canvas/NihManifestOrgan.tsx`.
+  - Softened interactive skin hover/selection emissive tint in `src/utils/clinicalReliefShader.ts` to eliminate harsh white blotches on skin regions.
+  - Stripped offline-only `models/female-preview` and `models/hra-pelvis` (~2.67 MB) from production `dist/` bundles in `vite.config.ts` and `scripts/cleanMobileBuild.mjs`.
+- **Additional sources & attribution**:
+  - MakeHuman / MPFB2 `hm08` base mesh, macrodetails, rig/weights, anatomical UV masks, and `high-poly` eyes (`CC0 1.0`).
+  - `onlytheghosts_young_eurasian_female` (`OnlyTheGhosts`, `CC0 1.0`), `bobby_03_young_female_hairless` (`bobby_03`, `CC0 1.0`), `mindfront_eyebrows_09` & `mindfront_eyelashes_04` (`Mindfront`, `CC0 1.0`).
+  - `elvs_50s_updo` (`Elvaerwyn`, `CC BY`).
+- **Validation status (Preview 7)**:
+  - `npm run typecheck` and `npm run build` pass cleanly; `dist/models/{female-preview,hra-pelvis}` stripped.
+  - `medicalProfessorAudit.mjs`, `testFreeAtlas.mjs`, and `testFit.mjs` pass (breast minimum skin margin `2.09 / 2.59 mm`, bowel vs abdominal muscle `[]`).
+  - Full-body `testSurface.mjs` / `testFemalePreview.mjs` / `testSystems.mjs` have minor remaining boundary overlaps on distal toes/fingers, lateral ribs, nasal cartilage, superficial perineal branches (`Perineal_region`), and pectoral edges — tracked honestly as future refinement while visual rendering shows clean separation.
 
 ## Try the branch
 

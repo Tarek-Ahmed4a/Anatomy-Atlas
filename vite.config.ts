@@ -30,6 +30,12 @@ function stripChunkPartsFromDist(): Plugin {
         }
       };
       walkAndClean(targetRoot);
+      for (const deadDir of ['models/female-preview', 'models/hra-pelvis']) {
+        const fullDead = path.join(targetRoot, deadDir);
+        if (fs.existsSync(fullDead)) {
+          fs.rmSync(fullDead, { recursive: true, force: true });
+        }
+      }
     },
   };
 }
