@@ -19,11 +19,34 @@ Open the local address Vite prints in a WebGL 2 browser. The release downloads i
 3. Enable **Skeletal**. Compare the compact and spongy parts of the ilium, pubis and ischium. Inspect sections through the hip joints and the relationship of bladder, uterus and rectum. Compare the pelvic and thoracic landmarks to their parent surfaces.
 4. Switch to Male and back to Female. Check for stale parts, repeated organs, unexpected selections and clipping artifacts.
 
+## Illustrated surface revision
+
+The skin now has a modelled transition between the posterior pelvis and thigh. Its contour is an illustration registered to the existing atlas, with the knee, pelvis, muscles and nerves left in place. The sculpted fold is approximate. See [Hwang et al. on the gluteal fold and posterior cutaneous nerve](https://pubmed.ncbi.nlm.nih.gov/18362559/).
+
+Local subdivision adds shallow lid relief and an open-eye illustration aligned with the original left and right corneal centres. This continuous surface remains selectable as the orbital region. Hide the skin for the actual eye structures and their separate IDs. The lids do not animate. The surface graphics do not describe the optical geometry or a surgical plane. See [eyelid landmarks](https://www.ncbi.nlm.nih.gov/sites/books/NBK576403/) and [eye anatomy](https://www.ncbi.nlm.nih.gov/books/NBK482428/).
+
+The GLB embeds two lookup textures. One fades emissive selection near region boundaries. The other varies roughness across the face and body. The picking mesh and displayed surface share the same triangles.
+
+To regenerate this revision, use Python 3.12 with numpy 2.3.5, scipy 1.17.0, DracoPy 2.2.0 and Pillow 13.0.0. The input is pinned to the previous fit. The offline script verifies the input digest before writing.
+
+```sh
+work=$(mktemp -d)
+asset=public/models/female-integrated/integumentary.glb
+git show 5fcb9bcca0a4a30702572f81b4d48d03918d68cb:"$asset" > "$work/base.glb"
+python3 scripts/sculpt/surface_study.py "$work/base.glb" "$asset"
+node scripts/testIllustratedSurface.mjs
+node scripts/testSurfaceNormals.mjs
+node scripts/testSurfaceFit.mjs
+node scripts/testSurface.mjs
+node scripts/testFemalePreview.mjs
+node scripts/testSystems.mjs
+```
+
 ## Female skin fit · 3 mm target
 
 The checked-in female skin uses a multiscale surface fit against the assembled anatomy. The fit starts from the refined Preview 6 skin regions and uses the shared scene scale. Smooth displacement fields, local clearance corrections and blended normals preserve the face, hands and hip contours. All 248 region names remain available for selection. The internal meshes are unchanged.
 
-Run `node scripts/testSurfaceFit.mjs` to sample the decoded GLB in millimetres. On this revision, the median unsigned distance to the nearest included body triangle was 3.12 mm, with 79.4% of 51,873 sampled triangle centres between 2 and 4 mm. This is a modelling target. Gaps vary, especially around the pelvis and face, and do not represent measured skin thickness. Closely apposed parts of the skin still have self-intersections, including around the armpits and thighs. The separate `node scripts/testSurface.mjs` check tests crossings with internal meshes only.
+Run `node scripts/testSurfaceFit.mjs` to sample the decoded GLB in millimetres. On this revision, the median unsigned distance to the nearest included body triangle was 3.15 mm, with 75.8% of 55,163 sampled triangle centres between 2 and 4 mm. This is a modelling target. Gaps vary, especially around the pelvis and face, and do not represent measured skin thickness. Closely apposed parts of the skin still have self-intersections, including around the armpits and thighs. The separate `node scripts/testSurface.mjs` check tests crossings with internal meshes only.
 
 The contour pass uses a smooth reference surface to guide vertex positions and normals across region boundaries. It also rounds the knee and thigh transitions and limits local corrections near the shoulder and pelvis. Run `node scripts/testSurfaceNormals.mjs` to compare adjacent normals on the same triangulation. The 95th percentile angular change fell from 8.06° to 4.65° on the abdomen and from 4.72° to 3.01° on the back. This measures shading continuity only.
 
@@ -33,7 +56,7 @@ This surface is a baked CC BY-SA 4.0 derivative. Running `npm run models:integra
 
 راجع الوجه من الأمام والجانب مع عتامة الجلد 100%. جرّب البحث عن الشريان الفرجي الخارجي السطحي والأوردة الفرجية الخارجية والفرع التناسلي للعصب الفخذي التناسلي. مواضع تفرعاتها النهائية تقريبية.
 
-The atlas still combines several sources. Preview 6 transfers facial surface relief from a separately generated adult MakeHuman reference. It leaves the original eyes, skull, dental structures, jaw and 248 named skin regions in the atlas frame. The lids are closed. The smoothing, closed lids, vertex tints and projected pigmentation are illustrative. Hands, legs and torso use the atlas surface with local corrections. Substituting the donor body wholesale would displace the fingers, knees and thoracic surface relative to the existing internal layers.
+The atlas still combines several sources. Preview 6 transfers facial surface relief from a separately generated adult MakeHuman reference. It leaves the original eyes, skull, dental structures, jaw and 248 named skin regions in the atlas frame. The original closed eye template is now covered by the illustrative open-eye treatment described above. Hands, legs and torso use the atlas surface with local corrections. Substituting the donor body wholesale would displace the fingers, knees and thoracic surface relative to the existing internal layers.
 
 External pudendal vessels, the ilioinguinal nerve and the genital branch of the genitofemoral nerve occur in both sexes. The female display replaces the two superficial external pudendal arteries, external pudendal vein groups and genital branches with six fitted derivatives of Z-Anatomy. Separate meshes retain their parent contacts at the femoral artery, great saphenous vein and genitofemoral nerve. Distal courses are schematic. There is no segmented labial endpoint or simulated blood flow. The shared deep external pudendal arteries remain in place. References from NCBI Bookshelf cover [female external anatomy](https://www.ncbi.nlm.nih.gov/books/NBK547703/) and the [genitofemoral nerve](https://www.ncbi.nlm.nih.gov/books/NBK430733/).
 
