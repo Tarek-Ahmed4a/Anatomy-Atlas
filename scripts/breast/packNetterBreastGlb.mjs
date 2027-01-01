@@ -189,7 +189,7 @@ async function main() {
   }
 
   await viscDoc.transform(
-    draco({ quantizePosition: 16, quantizeNormal: 11, quantizeColor: 8, quantizationVolume: 'scene' })
+    draco({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizationVolume: 'scene' })
   );
   await io.write(viscPath, viscDoc);
   console.log(`[PACK-BREAST] Updated ${viscPath}`);
