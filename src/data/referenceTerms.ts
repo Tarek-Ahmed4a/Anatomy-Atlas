@@ -28,6 +28,7 @@ const integratedTerms: Record<string, Entry> = {
   'iliococcygeus muscle': ['العضلة الحرقفية العصعصية'],
   'pubo analis muscle': ['العضلة العانية الشرجية'],
   'tendinous arch of levator ani': ['القوس الوتري للعضلة الرافعة للشرج'],
+  'platysma': ['العضلة الجلدية للعنق', 'Platysma', 'A04.2.01.001'],
 };
 const terms: Record<string, Entry> = {
   'mammary adipose tissue': ['النسيج الدهني للثدي'],

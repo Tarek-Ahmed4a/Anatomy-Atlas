@@ -6,7 +6,7 @@ import type { Object3D } from 'three';
 const keepUnderSkin = /fascia|intermuscular_septum|palmar_aponeurosis/i;
 const localVessels = /^(?:Superficial_external_pudendal_artery|External_pudendal_veins)_(?:Left|Right)$/i;
 const localNerves = /^Genital_branch_of_genitofemoral_nerve_(?:Left|Right)$/i;
-const pelvicFloor = /^(?:Pubococcygeus_muscle|Pubo-analis_muscle|Iliococcygeus_muscle|Tendinous_arch_of_levator_ani)_(?:Left|Right)$/i;
+const pelvicFloor = /^(?:Pubococcygeus_muscle|Pubo-analis_muscle|Iliococcygeus_muscle|Tendinous_arch_of_levator_ani|Platysma)_(?:Left|Right)$/i;
 const pelvicBones = /^(?:Hip_bone_(?:Left|Right)|Sacrum|Coccyx)(?:_\d+)?$/i;
 const replacedViscera = /^(?:Jejunum|(?:Ascending|Descending|Transverse|Sigmoid)_colon|Vermiform_appendix|Meso-?appendix|(?:Omental|Free|Mesocolic)_taenia|Ureter_(?:Left|Right)|Urinary_bladder|Urethra)(?:_\d+)?$/i;
 

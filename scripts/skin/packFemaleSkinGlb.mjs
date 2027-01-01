@@ -126,7 +126,7 @@ async function buildPortraitDetails() {
       .setMetallicFactor(0.0)
       .setRoughnessFactor(0.54)
       .setAlphaMode('MASK')
-      .setAlphaCutoff(0.45)
+      .setAlphaCutoff(0.50)
       .setDoubleSided(true),
   };
 

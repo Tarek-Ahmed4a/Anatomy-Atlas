@@ -221,7 +221,7 @@ export function cloneAndEnhanceNihMaterial(
       phys.sheen = 0.35;
       phys.sheenRoughness = 0.5;
       phys.sheenColor = new THREE.Color('#8d6448');
-      phys.alphaTest = 0.40;
+      phys.alphaTest = 0.50;
       phys.transparent = false;
       phys.depthWrite = true;
       phys.envMapIntensity = 0.65;

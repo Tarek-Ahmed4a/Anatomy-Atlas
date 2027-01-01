@@ -22,8 +22,10 @@ for(const g of parts){
   }
   if(userData.schematic||userData.adaptedFrom||/ureter$|bladder/.test(name)){
     // The arch and sling attach to the compact pubis. Still reject penetration into cancellous bone.
+    // Source Z-Anatomy Platysma already drapes across Clavicle; only its anterior neck sheet is adapted.
     const conflicts=hits(g,[...skin,...bones,...pelvis]).filter(n=>
-      !(/Puborectalis|Tendinous_arch/.test(name) && /Pubis_compact/.test(n)));
+      !(/Puborectalis|Tendinous_arch/.test(name) && /Pubis_compact/.test(n)) &&
+      !(/Platysma/.test(name) && /Clavicle/.test(n)));
     if(conflicts.length) failed.push([name,'overlap',...conflicts]);
     if(/urethra|sphincter|pubo/i.test(name)&&intersects(g,all.get('VH_F_Vagina'))) failed.push([name,'vagina']);
     if(/uterine|ovarian/.test(name)&&userData.schematic){
