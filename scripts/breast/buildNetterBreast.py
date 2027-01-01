@@ -892,14 +892,16 @@ def build_side(side, wall, ax_node_center):
             px = APEX_X + dist * math.cos(ang + jitter_ang)
             py = APEX_Y + dist * math.sin(ang + jitter_ang)
             pz_dome = float(eval_dome_surface_z(wall, sgn, px, py))
+            pz_fat, _ = sample_fat_front(sgn * px, py, sigma=3.0, k=12)
+            pz_cap = min(pz_dome, pz_fat)
             pz_wall = float(sample_wall(wall, sgn * px, py))
             depth_t = float(smoothstep(5.0, 26.0, dist))
-            pz_max = pz_dome - (1.8 if dist <= 13.0 else 5.2)
-            pz_target = (pz_dome - 1.8) * (1.0 - depth_t) + (0.55 * pz_wall + 0.45 * pz_dome) * depth_t
+            pz_max = pz_cap - (2.4 if dist <= 13.0 else 4.8)
+            pz_target = (pz_cap - 2.4) * (1.0 - depth_t) + (0.55 * pz_wall + 0.45 * pz_cap) * depth_t
             pz = float(np.clip(pz_target, pz_wall + 5.6, max(pz_wall + 5.6, pz_max)))
             s_pts.append([px, py, pz])
         s_pts = np.array(s_pts, dtype=np.float64)
-        s_pts[0] = nipple_base_abs + nipple_n_abs * 1.8 + np.array([ca * 1.0, sa * 1.0, 0.0])
+        s_pts[0] = np.array([APEX_X + ca * 0.6, APEX_Y + sa * 0.6, apex_z_fat - 1.2], dtype=np.float64)
         duct_paths.append(s_pts)
         sinus_paths.append(s_pts[2:8].copy())
 
@@ -1112,7 +1114,7 @@ def build_side(side, wall, ax_node_center):
     parts[f'VH_F_Main_lactiferous_ducts_{side}'] = (Vd, Fd, Cd, 0.45)
     print(f'  Lactiferous ducts: {len(Vd)} verts, {len(Fd)} tris')
 
-    # 6. Main Lactiferous Sinuses (18 smooth fusiform ampullae beneath the areola!)
+    # 6. Main Lactiferous Sinuses (18 smooth fusiform ampullae tucked beneath the areola!)
     sin_parts = []
     c_sin_hi = hex_to_rgb('#daa092')
     c_sin_lo = hex_to_rgb('#a4635a')
@@ -1121,7 +1123,12 @@ def build_side(side, wall, ax_node_center):
         t_new = np.linspace(0.0, 1.0, 16)
         pts_s = np.column_stack([np.interp(t_new, t_orig, sin_pts[:, c]) for c in range(3)])
         pts_s[:, 0] *= sgn
-        rad_s = 0.56 + 1.02 * (np.sin(t_new * math.pi) ** 0.85)
+        for si in range(len(pts_s)):
+            pz_fat_s, _ = sample_fat_front(pts_s[si, 0], pts_s[si, 1], sigma=3.0, k=12)
+            pz_cap_s = min(clamp_inside_dome(abs(pts_s[si, 0]), pts_s[si, 1], pts_s[si, 2], margin=2.2), pz_fat_s - 2.0)
+            pz_wall_s = float(sample_wall(wall, pts_s[si, 0], pts_s[si, 1])) + 4.0
+            pts_s[si, 2] = max(pz_wall_s, min(pts_s[si, 2], pz_cap_s))
+        rad_s = 0.48 + 0.82 * (np.sin(t_new * math.pi) ** 0.85)
         s_res = build_tube(
             pts_s, rad_s, sides=10,
             color_fn=lambda V, ts: c_sin_hi[None, :] * (np.sin(ts * math.pi)[:, None]) + c_sin_lo[None, :] * (1.0 - np.sin(ts * math.pi)[:, None]),

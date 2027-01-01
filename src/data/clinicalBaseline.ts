@@ -4336,6 +4336,486 @@ const BASELINE_DICTIONARY: Record<string, BaselineEntry> = {
     clinicalNotesAr:
       'أذية قبو الدماغ خلال جراحة كيسة البطين الثالث تسبب فقدان الذاكرة التقدمي الحاد.',
   },
+  'retromammary connective tissue': {
+    key: 'retromammary connective tissue',
+    cleanNameEn: 'Retromammary connective tissue',
+    cleanNameAr: 'النسيج الضام خلف الثدي',
+    latinName: 'Spatium retromammarium',
+    ta98Code: 'TA98 Pending',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Retromammary_space',
+    wikiSearchTitleAr: 'ثدي',
+    summaryEn:
+      'Loose areolar connective tissue plane (retromammary bursa / space of Chassaignac) separating the deep surface of the mammary gland and adipose tissue from the pectoral fascia covering the pectoralis major muscle.',
+    summaryAr:
+      'مستوى من النسيج الضام الرخو (الجراب خلف الثدي / مسافة شاسانياك) يفصل السطح العميق للغدة الثديية والنسيج الدهني عن اللفافة الصدرية التي تغطي العضلة الصدرية الكبرى.',
+    primaryFunctionEn:
+      'Allows smooth, independent gliding mobility of the breast over the anterior thoracic wall.',
+    primaryFunctionAr:
+      'يسمح بحركة وانزلاق الثدي بسلاسة واستقلالية فوق جدار الصدر الأمامي.',
+    relationsEn:
+      'Anterior: deep surface of mammary lobes and corpus adiposum mammae. Posterior: pectoral fascia overlying pectoralis major (2nd–6th ribs).',
+    arterialSupply:
+      'Deep perforating branches from posterior intercostal, internal thoracic, and pectoral arteries',
+    venousDrainage:
+      'Drains into intercostal, internal thoracic, and axillary venous plexuses',
+    innervation:
+      'Deep sensory twigs from anterior and lateral cutaneous branches of intercostal nerves T2–T6',
+    clinicalNotesEn:
+      'Loss of breast mobility over the chest wall suggests deep malignant invasion into the retromammary space and pectoral fascia. This plane is used for subglandular breast implant placement.',
+    clinicalNotesAr:
+      'فقدان حركة الثدي على جدار الصدر يشير إلى غزو ورمي عميق للمسافة خلف الثدي واللفافة الصدرية، كما يُستخدم هذا المستوى جراحياً لوضع الغرسات خلف الغدة.',
+  },
+  'mammary adipose tissue': {
+    key: 'mammary adipose tissue',
+    cleanNameEn: 'Mammary adipose tissue',
+    cleanNameAr: 'النسيج الدهني للثدي',
+    latinName: 'Corpus adiposum mammae',
+    ta98Code: 'TA98 Pending',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Breast',
+    wikiSearchTitleAr: 'ثدي',
+    summaryEn:
+      'Fibro-adipose stroma embedded within the superficial fascia of the anterior thoracic wall, encapsulating the mammary lobes and ducts and giving the female breast its smooth dome contour, volume, and axillary tail of Spence.',
+    summaryAr:
+      'نسيج دهني ليفي ضمن اللفافة السطحية لجدار الصدر الأمامي يحيط بفصوص الغدة الثديية وقنواتها ويمنح الثدي شكله الكروي وحجمه وذيله الإبطي (ذيل سبنس).',
+    primaryFunctionEn:
+      'Provides structural cushioning, thermal insulation, and the predominant breast volume while partitioning glandular lobes via Cooper’s ligaments.',
+    primaryFunctionAr:
+      'يوفر الدعم والحماية والعزل الحراري ومعظم حجم الثدي مع فصل الفصوص الغدية عبر أربطة كوبر.',
+    relationsEn:
+      'Extends vertically from the 2nd to 6th rib and horizontally from the lateral sternal margin to the midaxillary line, with the axillary tail extending toward the axilla.',
+    arterialSupply:
+      'Medial mammary branches (internal thoracic artery), lateral mammary branches (lateral thoracic artery), and intercostal perforators',
+    venousDrainage:
+      'Subcutaneous and deep parenchymal tributaries draining to axillary, internal thoracic, and posterior intercostal veins',
+    innervation:
+      'Anterior and lateral cutaneous branches of the 2nd to 6th intercostal nerves (T2–T6)',
+    clinicalNotesEn:
+      'Fat density decreases relative to fibroglandular tissue with age, increasing mammographic radiolucency and sensitivity for detecting microcalcifications and masses.',
+    clinicalNotesAr:
+      'تزداد نسبة النسيج الدهني مقارنة بالنسيج الغدي الليفي مع التقدم بالعمر، مما يرفع حساسية تصوير الثدي الشعاعي (الماموجرام) في كشف الكتل والتكلسات الدقيقة.',
+  },
+  'mammary lobes': {
+    key: 'mammary lobes',
+    cleanNameEn: 'Mammary lobes',
+    cleanNameAr: 'فصوص الغدة الثديية',
+    latinName: 'Lobi glandulae mammariae',
+    ta98Code: 'A16.0.02.008',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Mammary_gland',
+    wikiSearchTitleAr: 'غدة_ثديية',
+    summaryEn:
+      'Approximately 15–20 radially arranged compound tubuloalveolar secretory lobes embedded in the mammary adipose tissue, each composed of numerous lobules (acini) draining into a single main lactiferous duct.',
+    summaryAr:
+      'نحو 15–20 فصاً غدياً إفرازياً شعاعياً مطمورة داخل النسيج الدهني للثدي، يتكون كل فص من فصيصات وعنبات غدية تصب في قناة لبنية رئيسية واحدة.',
+    primaryFunctionEn:
+      'Synthesize and secrete milk under hormonal regulation (estrogen, progesterone, prolactin, and oxytocin) during lactation.',
+    primaryFunctionAr:
+      'تخليق وإفراز الحليب تحت التنظيم الهرموني (الإستروجين والبروجسترون والبرولاكتين والأوكسيتوسين) أثناء الإرضاع.',
+    relationsEn:
+      'Enclosed by fibrous septa continuous with Cooper’s suspensory ligaments; highest glandular density lies in the upper outer quadrant and axillary tail.',
+    arterialSupply:
+      'Internal thoracic medial mammary branches, lateral thoracic artery, thoracoacromial pectoral branches, and 2nd–6th intercostal perforators',
+    venousDrainage:
+      'Axillary, internal thoracic, and posterior intercostal venous systems (Batson plexus connection)',
+    innervation:
+      'Sensory: intercostal nerves T2–T6. Autonomic: sympathetic fibers regulating smooth muscle and blood flow (milk let-down is hormonally driven by oxytocin).',
+    clinicalNotesEn:
+      'The upper outer quadrant contains the largest proportion of glandular tissue and accounts for ~50% of breast carcinomas. Most invasive carcinomas arise in terminal duct lobular units (TDLUs).',
+    clinicalNotesAr:
+      'يحتوي الربع العلوي الوحشي على أكبر نسبة من النسيج الغدي ويحدث فيه نحو 50% من سرطانات الثدي، وتنشأ معظم السرطانات الغازية في الوحدات الفصيصية القنوية النهائية.',
+  },
+  'suspensory ligaments of breast': {
+    key: 'suspensory ligaments of breast',
+    cleanNameEn: 'Suspensory ligaments of breast',
+    cleanNameAr: 'الأربطة المعلقة للثدي (أربطة كوبر)',
+    latinName: 'Retinacula cutis mammae',
+    ta98Code: 'A16.0.02.015',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: "Cooper's_ligaments",
+    wikiSearchTitleAr: 'أربطة_كوبر',
+    summaryEn:
+      'Fibrous connective-tissue trabeculae (Cooper’s ligaments) radiating from the deep pectoral fascia and glandular septa anteriorly through the mammary adipose tissue to insert firmly into the dermis of the overlying skin.',
+    summaryAr:
+      'حزم وشرائط ليفية ضامة (أربطة كوبر) تمتد من اللفافة الصدرية العميقة والحواجز الغدية عبر النسيج الدهني للثدي لتنغرز بإحكام في أدمة الجلد.',
+    primaryFunctionEn:
+      'Maintain anatomical suspension, compartmentalize mammary lobes, and preserve the upright shape and structural integrity of the breast.',
+    primaryFunctionAr:
+      'تحافظ على تعليق الثدي وتقسيم فصوصه ودعم شكله التشريحي وبنيته أمام الجاذبية.',
+    relationsEn:
+      'Span from the deep layer of superficial fascia / pectoral fascia posteriorly to the reticular dermis anteriorly, weaving between adipose lobules.',
+    arterialSupply:
+      'Small perforating twigs from internal thoracic, lateral thoracic, and intercostal mammary branches',
+    venousDrainage:
+      'Perivenous tributaries accompanying perforating arteries into internal thoracic and axillary veins',
+    innervation:
+      'Fine sensory cutaneous branches of intercostal nerves T2–T6',
+    clinicalNotesEn:
+      'Malignant infiltration and fibrosis shortening Cooper’s ligaments produces focal skin dimpling or tethering — a classic physical sign of breast carcinoma. Lymphatic obstruction causes peau d’orange.',
+    clinicalNotesAr:
+      'ارتشاح هذه الأربطة بالأورام الخبيثة وتقصرها يؤدي إلى تنقر الجلد أو انشداده موضعياً وهي علامة سريرية مهمة لسرطان الثدي، بينما يؤدي انسداد اللمف إلى مظهر قشرة البرتقال.',
+  },
+  'main lactiferous ducts': {
+    key: 'main lactiferous ducts',
+    cleanNameEn: 'Main lactiferous ducts',
+    cleanNameAr: 'القنوات اللبنية الرئيسية',
+    latinName: 'Ductus lactiferi',
+    ta98Code: 'A16.0.02.010',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Lactiferous_duct',
+    wikiSearchTitleAr: 'قناة_لبنية',
+    summaryEn:
+      'Approximately 15–20 radial excretory ducts converging from the mammary lobes toward the subareolar zone and opening independently at the apex of the nipple.',
+    summaryAr:
+      'نحو 15–20 قناة إفرازية شعاعية تتجمع من فصوص الغدة الثديية نحو منطقة تحت الهالة وتنفتح بشكل مستقل عند قمة حلمة الثدي.',
+    primaryFunctionEn:
+      'Conduct synthesized milk from the secretory lobules and acini directly to the lactiferous sinuses and nipple pores.',
+    primaryFunctionAr:
+      'نقل الحليب المُفرَز من الفصيصات الغدية والعنبات إلى الجيوب اللبنية وفتحات الحلمة.',
+    relationsEn:
+      'Course radially through the adipose stroma, dilating beneath the areola as lactiferous sinuses before narrowing to traverse the papilla mammaria.',
+    arterialSupply:
+      'Subareolar arterial plexus formed by internal thoracic, lateral thoracic, and 4th intercostal branches',
+    venousDrainage:
+      'Circumareolar venous plexus (circle of Haller) draining into axillary and internal thoracic veins',
+    innervation:
+      'Sensory afferent branches of the 4th intercostal nerve and autonomic smooth-muscle innervation',
+    clinicalNotesEn:
+      'Invasive ductal carcinoma (IDC) is the most common breast malignancy (~70–80%). Duct ectasia and intraductal papilloma are frequent benign causes of nipple discharge.',
+    clinicalNotesAr:
+      'السرطان القنوي الغازي هو أكثر أورام الثدي الخبيثة شيوعاً (70–80%)، بينما يسبب توسع القنوات والورم الحليمي داخل القناة إفرازات حميدة من الحلمة.',
+  },
+  'main lactiferous sinuses': {
+    key: 'main lactiferous sinuses',
+    cleanNameEn: 'Main lactiferous sinuses',
+    cleanNameAr: 'الجيوب اللبنية الرئيسية',
+    latinName: 'Sinus lactiferi',
+    ta98Code: 'A16.0.02.011',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Lactiferous_duct',
+    wikiSearchTitleAr: 'قناة_لبنية',
+    summaryEn:
+      'Fusiform subareolar dilatations (ampullae) of the main lactiferous ducts positioned directly deep to the pigmented areola before narrowing to pass through the nipple.',
+    summaryAr:
+      'توسعات مغزلية (أمبولات) للقنوات اللبنية الرئيسية تقع مباشرة خلف هالة الثدي المصطبغة قبل أن تضيق لتعبر حلمة الثدي.',
+    primaryFunctionEn:
+      'Act as transitional subareolar conduits and transient reservoirs for milk immediately prior to ejection during suckling.',
+    primaryFunctionAr:
+      'تعمل كممرات ومخازن مؤقتة للحليب خلف الهالة مباشرة قبل خروجه أثناء الرضاعة.',
+    relationsEn:
+      'Deep to the areola and subareolar smooth muscle ring; continuous proximally with radial lactiferous ducts and distally with narrow nipple pores.',
+    arterialSupply:
+      'Subareolar vascular plexus (internal thoracic and lateral thoracic branches)',
+    venousDrainage:
+      'Circumareolar venous plexus draining toward axillary and internal thoracic veins',
+    innervation:
+      '4th intercostal nerve lateral and anterior cutaneous branches mediating the suckling reflex arc',
+    clinicalNotesEn:
+      'Congenital or inflammatory obstruction can cause galactocele or painful milk stasis during lactation. Gentle circumareolar surgical incisions respect radial ductal orientation.',
+    clinicalNotesAr:
+      'انسداد الجيوب قد يسبب القيلة اللبنية أو احتقان الحليب أثناء الرضاعة، لذا يُراعى اتجاه القنوات الشعاعي عند إجراء الشقوق الجراحية حول الهالة.',
+  },
+  areola: {
+    key: 'areola',
+    cleanNameEn: 'Areola',
+    cleanNameAr: 'هالة الثدي',
+    latinName: 'Areola mammae',
+    ta98Code: 'A16.0.02.012',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Areola',
+    wikiSearchTitleAr: 'هالة_الثدي',
+    summaryEn:
+      'Circular pigmented cutaneous zone surrounding the base of the nipple, enriched with sebaceous areolar glands (Montgomery’s tubercles) and deep radial/circular smooth muscle fibers.',
+    summaryAr:
+      'منطقة جلدية دائرية مصطبغة تحيط بقاعدة حلمة الثدي وتحتوي على الغدد الهالية الزهمية (حديبات مونتغمري) وألياف عضلية ملساء دائرية وشعاعية عميقة.',
+    primaryFunctionEn:
+      'Provides lubricated protective skin, visual cueing for neonatal latching, and subareolar smooth-muscle support over the lactiferous sinuses.',
+    primaryFunctionAr:
+      'توفر حماية وترطيباً للجلد وإشارة بصرية لمساعدة الرضيع على الالتقام ودعماً عضلياً أملس فوق الجيوب اللبنية.',
+    relationsEn:
+      'Overlies the subareolar lymphatic plexus of Sappey, circumareolar venous plexus of Haller, and main lactiferous sinuses.',
+    arterialSupply:
+      'Subareolar arterial plexus from internal thoracic, lateral thoracic, and 4th intercostal arteries',
+    venousDrainage:
+      'Circumareolar venous plexus of Haller draining to axillary and internal thoracic veins',
+    innervation:
+      'Principally lateral cutaneous branch of the 4th intercostal nerve (T4), with minor T3/T5 overlap',
+    clinicalNotesEn:
+      'The periareolar margin is a classic site for sentinel lymph node tracer injection (subareolar plexus of Sappey) and cosmetic incisions that minimize visible scarring.',
+    clinicalNotesAr:
+      'تُعد حافة الهالة موقعاً شائعاً لحقن صبغة/مادة العقدة اللمفية الحارسة (ضفيرة سابي تحت الهالة) وللشقوق الجراحية التجميلية التي تخفي الندبة.',
+  },
+  nipple: {
+    key: 'nipple',
+    cleanNameEn: 'Nipple',
+    cleanNameAr: 'حلمة الثدي',
+    latinName: 'Papilla mammaria',
+    ta98Code: 'A16.0.02.004',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Nipple',
+    wikiSearchTitleAr: 'حلمة_الثدي',
+    summaryEn:
+      'Conical pigmented elevation centered on the anterior aspect of the breast (typically at the 4th intercostal space in nulliparous adults), perforated at its apex by 15–20 tiny lactiferous duct orifices.',
+    summaryAr:
+      'بروز مخروطي مصطبغ في مركز السطح الأمامي للثدي (عادة بمستوى الورب الرابع)، تثقبه عند قمته نحو 15–20 فتحة دقيقة للقنوات اللبنية.',
+    primaryFunctionEn:
+      'Serves as the terminal outlet for milk ejection and carries dense tactile innervation triggering oxytocin-mediated milk let-down.',
+    primaryFunctionAr:
+      'يمثل المخرج النهائي لخروج الحليب ويحمل تعصيباً حسياً كثيفاً يحفز منعكس إدرار الحليب عبر هرمون الأوكسيتوسين.',
+    relationsEn:
+      'Surrounded circumferentially by the areola and underpinned by the convergence of lactiferous ducts, smooth muscle fibers, and dense dermal papillae.',
+    arterialSupply:
+      'Subareolar plexus supplied by medial (internal thoracic) and lateral (lateral thoracic) mammary branches',
+    venousDrainage:
+      'Circumareolar venous plexus of Haller into axillary and internal thoracic veins',
+    innervation:
+      'Lateral cutaneous branch of the 4th intercostal nerve (T4 dermatome)',
+    clinicalNotesEn:
+      'New-onset unilateral nipple retraction or inversion, bloody discharge, or eczematous scaling (Paget disease of the breast) requires prompt diagnostic evaluation.',
+    clinicalNotesAr:
+      'انكماش الحلمة الحديث وحيد الجانب أو الإفرازات الدموية أو التقشر الشبيه بالإكزيما (داء باجيت بالثدي) يستدعي تقييماً سريرياً وشعاعياً عاجلاً.',
+  },
+  'areolar tubercles': {
+    key: 'areolar tubercles',
+    cleanNameEn: 'Areolar tubercles',
+    cleanNameAr: 'حديبات الهالة (غدد مونتغمري)',
+    latinName: 'Glandulae areolares',
+    ta98Code: 'A16.0.02.013',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Areolar_glands',
+    wikiSearchTitleAr: 'غدد_هالية',
+    summaryEn:
+      'Small nodular surface elevations across the areola formed by modified sebaceous glands (glands of Montgomery) surrounding the nipple.',
+    summaryAr:
+      'بروزات عقدية صغيرة على سطح الهالة تشكلها غدد زهمية معدلة (غدد مونتغمري) تحيط بالحلمة.',
+    primaryFunctionEn:
+      'Secrete a lipoid antimicrobial and lubricating fluid that protects the nipple-areola skin from cracking and emits subtle olfactory cues during lactation.',
+    primaryFunctionAr:
+      'تفرز مادة دهنية مرطبة ومضادة للميكروبات تحمي جلد الحلمة والهالة من التشقق وتطلق روائح تساعد الرضيع أثناء الرضاعة.',
+    relationsEn:
+      'Distributed in a concentric ring within the dermis of the areola mammae superficial to the circumareolar plexus.',
+    arterialSupply:
+      'Superficial cutaneous twigs of the subareolar arterial plexus (T4 level)',
+    venousDrainage:
+      'Circumareolar venous plexus (circle of Haller)',
+    innervation:
+      'Lateral cutaneous branch of the 4th intercostal nerve (T4)',
+    clinicalNotesEn:
+      'Become visibly enlarged and prominent early in pregnancy (a classic presumptive sign). Blocked ducts may form benign, occasionally inflamed Montgomery cysts.',
+    clinicalNotesAr:
+      'تتضخم وتصبح أوضح في بدايات الحمل، كما قد يؤدي انسدادها أحياناً إلى تكوّن كيسات حميدة أو التهاب موضعي يُعرف بكيسة مونتغمري.',
+  },
+  'axillary mammary lymphatic pathway': {
+    key: 'axillary mammary lymphatic pathway',
+    cleanNameEn: 'Axillary mammary lymphatic pathway',
+    cleanNameAr: 'مسار التصريف اللمفي الإبطي للثدي',
+    latinName: 'Vasa lymphatica mammae (Via axillaris)',
+    ta98Code: 'TA98 Pending',
+    fmaId: '',
+    system: 'visceral',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Axillary_lymph_nodes',
+    wikiSearchTitleAr: 'عقد_لمفية_إبطية',
+    summaryEn:
+      'Primary lymphatic drainage route of the breast carrying ~75% of mammary lymph from the subareolar plexus of Sappey and lateral breast quadrants superolaterally to the anterior (pectoral) axillary lymph nodes.',
+    summaryAr:
+      'المسار الرئيسي للتصريف اللمفي للثدي، ينقل نحو 75% من اللمف من ضفيرة سابي تحت الهالة والأرباع الوحشية باتجاه العقد اللمفية الإبطية الأمامية (الصدرية).',
+    primaryFunctionEn:
+      'Filters interstitial fluid and mediates immune surveillance between the mammary gland and the axillary nodal basin.',
+    primaryFunctionAr:
+      'يرشّح السائل الخلالي ويؤدي دوراً رئيسياً في المراقبة المناعية بين الغدة الثديية والعقد الإبطية.',
+    relationsEn:
+      'Originates in the subareolar plexus of Sappey, travels along the inferolateral margin of pectoralis major (Berg level I) toward central and apical axillary nodes; medial quadrants also drain to internal thoracic (parasternal) nodes.',
+    arterialSupply:
+      'Vasa vasorum derived from lateral thoracic and axillary arterial branches',
+    venousDrainage:
+      'Accompanies lateral thoracic tributaries; lymph ultimately enters the venous angle via the subclavian trunk',
+    innervation:
+      'Perivascular autonomic sympathetic fibers alongside axillary vessels',
+    clinicalNotesEn:
+      'Crucial for breast cancer staging and sentinel lymph node biopsy (SLNB). Extensive axillary dissection risks lymphedema of the upper limb and injury to the long thoracic or thoracodorsal nerves.',
+    clinicalNotesAr:
+      'بالغ الأهمية لتحديد مرحلة سرطان الثدي وخزعة العقدة الحارسة، وقد يؤدي التجريف الإبطي الواسع إلى وذمة لمفية بالذراع أو إصابة العصب الصدري الطويل أو الصدري الظهري.',
+  },
+  'medial mammary arterial branch': {
+    key: 'medial mammary arterial branch',
+    cleanNameEn: 'Medial mammary arterial branch',
+    cleanNameAr: 'فرع شرياني إنسي للثدي',
+    latinName: 'Rami mammarii mediales arteriae thoracicae internae',
+    ta98Code: 'A12.2.08.037',
+    fmaId: '',
+    system: 'cardiovascular',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Internal_thoracic_artery',
+    wikiSearchTitleAr: 'شريان_صدري_داخلي',
+    summaryEn:
+      'Major perforating arterial branch arising from the internal thoracic (internal mammary) artery through the anterior 2nd–4th intercostal spaces to supply the medial and central breast (~60% of breast perfusion).',
+    summaryAr:
+      'فرع شرياني ثاقب رئيسي ينشأ من الشريان الصدري الداخلي عبر الأحياز الوربية 2–4 الأمامية لتغذية الجزء الإنسي والمركزي من الثدي (نحو 60% من التروية).',
+    primaryFunctionEn:
+      'Provides the dominant oxygenated arterial blood supply to the medial quadrants, central parenchyma, and nipple-areola complex.',
+    primaryFunctionAr:
+      'يوفر التروية الشريانية الغنية بالأكسجين بشكل رئيسي للأرباع الإنسية والنسيج المركزي ومجمع الحلمة والهالة.',
+    relationsEn:
+      'Pierces the intercostal muscles and pectoralis major just lateral to the sternal border, coursing horizontally/inferolaterally into the mammary lobes.',
+    arterialSupply:
+      'Branch of internal thoracic artery (originating from the 1st part of the subclavian artery)',
+    venousDrainage:
+      'Paired venae comitantes drain via medial mammary veins into internal thoracic veins',
+    innervation:
+      'Periarterial sympathetic vasomotor plexus',
+    clinicalNotesEn:
+      'Key pedicle for superomedial reduction mammoplasty and internal mammary perforator (IMAP) reconstructive flaps preserving nipple-areola viability.',
+    clinicalNotesAr:
+      'يُعد السويقة الوعائية الأساسية في جراحات تصغير الثدي ذات السويقة العلوية الإنسية وفي السدائل الترميمية المثقوبة للحفاظ على حيوية الحلمة والهالة.',
+  },
+  'medial mammary venous branch': {
+    key: 'medial mammary venous branch',
+    cleanNameEn: 'Medial mammary venous branch',
+    cleanNameAr: 'فرع وريدي إنسي للثدي',
+    latinName: 'Venae mammariae mediales',
+    ta98Code: 'TA98 Pending',
+    fmaId: '',
+    system: 'cardiovascular',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Internal_thoracic_vein',
+    wikiSearchTitleAr: 'وريد_صدري_داخلي',
+    summaryEn:
+      'Venous tributary draining the medial quadrants and circumareolar venous plexus (circle of Haller) medially into the internal thoracic (internal mammary) vein alongside the sternal border.',
+    summaryAr:
+      'رافد وريدي يصرف الدم من الأرباع الإنسية والضفيرة الوريدية حول الهالة (حلقة هالر) إنسياً نحو الوريد الصدري الداخلي بمحاذاة حافة القص.',
+    primaryFunctionEn:
+      'Returns deoxygenated blood from the medial mammary parenchyma and superficial subareolar plexus to the brachiocephalic venous system.',
+    primaryFunctionAr:
+      'يعيد الدم غير المؤكسج من النسيج الإنسي للثدي والضفيرة السطحية تحت الهالة إلى الجهاز الوريدي العضدي الرأسي.',
+    relationsEn:
+      'Accompanies the medial mammary arterial perforators through the 2nd–4th intercostal spaces to join the internal thoracic vein deep to costal cartilages.',
+    arterialSupply:
+      'Parallel course with medial mammary arterial branches of internal thoracic artery',
+    venousDrainage:
+      'Internal thoracic vein → brachiocephalic vein → superior vena cava',
+    innervation:
+      'Perivenous sympathetic fibers',
+    clinicalNotesEn:
+      'Forms a potential hematogenous route for medial breast carcinoma spread toward the parasternal region and pulmonary circulation, and is a common recipient vessel in DIEP flap breast reconstruction.',
+    clinicalNotesAr:
+      'يمثل مساراً دموياً محتملاً لانتشار أورام الثدي الإنسية، كما يُعد الوريد الصدري الداخلي وعاءً مستقبلاً رئيسياً في جراحات إعادة بناء الثدي المجهرية (سديلة DIEP).',
+  },
+  'lateral mammary arterial branch': {
+    key: 'lateral mammary arterial branch',
+    cleanNameEn: 'Lateral mammary arterial branch',
+    cleanNameAr: 'فرع شرياني وحشي للثدي',
+    latinName: 'Rami mammarii laterales arteriae thoracicae lateralis',
+    ta98Code: 'A12.2.09.012',
+    fmaId: '',
+    system: 'cardiovascular',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Lateral_thoracic_artery',
+    wikiSearchTitleAr: 'شريان_صدري_وحشي',
+    summaryEn:
+      'Arterial branch arising from the lateral thoracic artery (2nd part of the axillary artery), curving medially around the lateral border of pectoralis major to perfuse the superolateral quadrants and axillary tail (~30% of breast supply).',
+    summaryAr:
+      'فرع شرياني ينشأ من الشريان الصدري الوحشي (الجزء الثاني من الشريان الإبطي)، يلتف إنسياً حول الحافة الوحشية للصدرية الكبرى لتروية الأرباع العلوية الوحشية والذيل الإبطي (نحو 30% من التروية).',
+    primaryFunctionEn:
+      'Supplies oxygenated blood to the lateral mammary lobes, adipose stroma, and lateral aspect of the subareolar plexus.',
+    primaryFunctionAr:
+      'يمد الفصوص الثديية الوحشية والنسيج الدهني والجانب الوحشي للضفيرة تحت الهالة بالدم المؤكسج.',
+    relationsEn:
+      'Descends along the lateral border of pectoralis minor and major muscles before curving anteriorly into the lateral parenchyma of the breast.',
+    arterialSupply:
+      'Branch of lateral thoracic artery (from 2nd part of axillary artery)',
+    venousDrainage:
+      'Paired lateral mammary venous tributaries draining into the lateral thoracic and axillary veins',
+    innervation:
+      'Periarterial sympathetic vasomotor plexus',
+    clinicalNotesEn:
+      'More prominent in females due to mammary demand; carefully protected during lateral oncoplastic procedures and axillary surgery to prevent lateral flap ischemia.',
+    clinicalNotesAr:
+      'يكون أكثر بروزاً لدى الإناث لتلبية احتياج الغدة الثديية، ويجب حمايته في الجراحات الترميمية الوحشية وجراحات الإبط لتجنب نقص تروية السديلة.',
+  },
+  'lateral mammary venous branch': {
+    key: 'lateral mammary venous branch',
+    cleanNameEn: 'Lateral mammary venous branch',
+    cleanNameAr: 'فرع وريدي وحشي للثدي',
+    latinName: 'Venae mammariae laterales',
+    ta98Code: 'TA98 Pending',
+    fmaId: '',
+    system: 'cardiovascular',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Lateral_thoracic_vein',
+    wikiSearchTitleAr: 'وريد_صدري_وحشي',
+    summaryEn:
+      'Venous tributary draining the lateral mammary quadrants and subareolar venous plexus superolaterally into the lateral thoracic vein and ultimately the axillary vein.',
+    summaryAr:
+      'رافد وريدي يصرف الدم من الأرباع الوحشية للثدي والضفيرة تحت الهالة علوياً ووحشياً نحو الوريد الصدري الوحشي ثم الوريد الإبطي.',
+    primaryFunctionEn:
+      'Returns venous blood from the lateral breast parenchyma toward the upper-limb/axillary central venous drainage pathway.',
+    primaryFunctionAr:
+      'يعيد الدم الوريدي من النسيج الوحشي للثدي باتجاه مسار التصريف الإبطي المركزي.',
+    relationsEn:
+      'Runs alongside the lateral mammary arterial branch and axillary lymphatic pathway near the inferolateral edge of pectoralis major.',
+    arterialSupply:
+      'Parallel course with lateral mammary arterial branches of lateral thoracic artery',
+    venousDrainage:
+      'Lateral thoracic vein → axillary vein → subclavian vein',
+    innervation:
+      'Perivenous sympathetic fibers',
+    clinicalNotesEn:
+      'Superficial engorgement may occur in pregnancy, lactation, or venous obstruction (e.g., Mondor disease involving the thoracoepigastric/lateral thoracic venous system).',
+    clinicalNotesAr:
+      'قد يتضح احتقان الأوردة السطحية أثناء الحمل أو الإرضاع أو في حالات التهاب الوريد الخثاري السطحي (داء موندور).',
+  },
+  'intercostal branch to areola': {
+    key: 'intercostal branch to areola',
+    cleanNameEn: 'Intercostal branch to areola',
+    cleanNameAr: 'فرع للعصب الوربي إلى الهالة',
+    latinName: 'Ramus cutaneus lateralis nervi intercostalis IV',
+    ta98Code: 'TA98 Pending',
+    fmaId: '',
+    system: 'nervous',
+    region: 'Thorax',
+    wikiSearchTitleEn: 'Intercostal_nerves',
+    wikiSearchTitleAr: 'أعصاب_وربية',
+    summaryEn:
+      'Primary cutaneous sensory nerve branch (predominantly the lateral cutaneous branch of the 4th intercostal nerve, T4) traversing the pectoralis major fascia and deep breast parenchyma to innervate the nipple-areola complex.',
+    summaryAr:
+      'الفرع العصبي الحسي الجلدي الرئيسي (أساساً الفرع الجلدي الوحشي للعصب الوربي الرابع T4) الذي يعبر اللفافة الصدرية ونسيج الثدي العميق لتعصيب مجمع الحلمة والهالة.',
+    primaryFunctionEn:
+      'Transmits tactile, thermal, and nociceptive sensation from the nipple and areola and initiates the afferent limb of the oxytocin milk-ejection reflex.',
+    primaryFunctionAr:
+      'ينقل الإحساس باللمس والحرارة والألم من الحلمة والهالة ويشكل الذراع الوارد لمنعكس إدرار الحليب المعتمد على الأوكسيتوسين.',
+    relationsEn:
+      'Emerges along the anterior/midaxillary line in the 4th intercostal space, travels deep on the pectoral fascia, then ascends sharply toward the posterior nipple-areola complex.',
+    arterialSupply:
+      'Vasa nervorum from 4th posterior intercostal and lateral thoracic arterial twigs',
+    venousDrainage:
+      'Accompanies 4th intercostal and lateral thoracic venous tributaries',
+    innervation:
+      'T4 spinal cord segment (major contributor to nipple-areola complex sensation), with minor T3/T5 overlap',
+    clinicalNotesEn:
+      'Transection during lateral breast augmentation, reduction mammoplasty, or mastectomy causes numbness of the nipple-areola complex and impairs the suckling reflex.',
+    clinicalNotesAr:
+      'قطع هذا الفرع أثناء جراحات تكبير أو تصغير الثدي أو الاستئصال يؤدي إلى فقدان الإحساس في الحلمة والهالة وإضعاف منعكس الرضاعة.',
+  },
 };
 
 const ENTRY_ALIASES: Record<string, string> = {
@@ -4438,6 +4918,21 @@ const ENTRY_ALIASES: Record<string, string> = {
   'wernicke area': 'temporal lobe',
   'insular lobe': 'insular cortex',
   insula: 'insular cortex',
+  "cooper's ligaments": 'suspensory ligaments of breast',
+  'cooper ligaments': 'suspensory ligaments of breast',
+  "montgomery's tubercles": 'areolar tubercles',
+  'montgomery glands': 'areolar tubercles',
+  'areolar glands': 'areolar tubercles',
+  'lactiferous duct': 'main lactiferous ducts',
+  'lactiferous ducts': 'main lactiferous ducts',
+  'lactiferous sinus': 'main lactiferous sinuses',
+  'lactiferous sinuses': 'main lactiferous sinuses',
+  'retromammary space': 'retromammary connective tissue',
+  'retromammary bursa': 'retromammary connective tissue',
+  'sappey plexus': 'axillary mammary lymphatic pathway',
+  'subareolar plexus': 'axillary mammary lymphatic pathway',
+  'axillary tail of spence': 'mammary adipose tissue',
+  'mammary gland': 'mammary lobes',
 };
 
 const SYSTEM_ARABIC_NAMES: Record<AnatomicalSystem, string> = {
@@ -5557,11 +6052,24 @@ export function resolveClinicalBaseline(part: AnatomicalPartInfo): ResolvedBasel
     profile.cleanNameEn = part.cleanName;
     profile.latinName = ref[1] ?? part.cleanName;
     profile.ta98Code = ref[2] ?? 'TA98 Pending';
-    result.wikiSearchTerm = title;
-    result.fallbackArTitle = ref[0];
-    result.searchCandidates = [title];
-    profile.wikipediaUrlEn = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g,'_'));
-    profile.wikipediaUrlAr = 'https://ar.wikipedia.org/wiki/' + encodeURIComponent(ref[0].replace(/ /g,'_'));
+    const curatedEntry = BASELINE_DICTIONARY[title.toLowerCase()];
+    if (curatedEntry) {
+      result.wikiSearchTerm = curatedEntry.wikiSearchTitleEn;
+      result.fallbackArTitle = curatedEntry.wikiSearchTitleAr;
+      result.searchCandidates = Array.from(new Set([curatedEntry.wikiSearchTitleEn, title]));
+      profile.wikipediaUrlEn =
+        'https://en.wikipedia.org/wiki/' +
+        encodeURIComponent(curatedEntry.wikiSearchTitleEn.replace(/ /g, '_'));
+      profile.wikipediaUrlAr =
+        'https://ar.wikipedia.org/wiki/' +
+        encodeURIComponent(curatedEntry.wikiSearchTitleAr.replace(/ /g, '_'));
+    } else {
+      result.wikiSearchTerm = title;
+      result.fallbackArTitle = ref[0];
+      result.searchCandidates = [title];
+      profile.wikipediaUrlEn = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g,'_'));
+      profile.wikipediaUrlAr = 'https://ar.wikipedia.org/wiki/' + encodeURIComponent(ref[0].replace(/ /g,'_'));
+    }
   }
   return result;
 }

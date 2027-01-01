@@ -134,7 +134,7 @@ function isFiducialAllowedForSex(
     return sex === 'male';
   }
   if (
-    /\b(?:uterus|uterine|ovary|ovarian|fallopian|vagina|clitoris|mammary|breast|areola)\b/.test(
+    /\b(?:uterus|uterine|ovary|ovarian|fallopian|vagina|clitoris|mammary|retromammary|breast|areola|areolar|nipple|lactiferous)\b/.test(
       hay
     )
   ) {

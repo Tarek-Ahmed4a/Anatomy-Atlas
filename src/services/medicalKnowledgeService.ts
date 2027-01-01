@@ -438,6 +438,90 @@ const WIKIPEDIA_ANATOMICAL_DISAMBIGUATION_MAP: Record<
     qid: 'Q215862',
     ta98: 'A06.1.03.001',
   },
+  'mammary lobes': {
+    en: 'Mammary_gland',
+    ar: 'غدة_ثديية',
+    qid: 'Q189961',
+    ta98: 'A16.0.02.008',
+  },
+  'mammary adipose tissue': {
+    en: 'Breast',
+    ar: 'ثدي',
+    qid: 'Q9103',
+  },
+  'retromammary connective tissue': {
+    en: 'Retromammary_space',
+    ar: 'ثدي',
+    qid: 'Q7316992',
+  },
+  'suspensory ligaments of breast': {
+    en: "Cooper's_ligaments",
+    ar: 'أربطة_كوبر',
+    qid: 'Q1062776',
+    ta98: 'A16.0.02.015',
+  },
+  'main lactiferous ducts': {
+    en: 'Lactiferous_duct',
+    ar: 'قناة_لبنية',
+    qid: 'Q6468940',
+    ta98: 'A16.0.02.010',
+  },
+  'main lactiferous sinuses': {
+    en: 'Lactiferous_duct',
+    ar: 'قناة_لبنية',
+    qid: 'Q6468940',
+    ta98: 'A16.0.02.011',
+  },
+  areola: {
+    en: 'Areola',
+    ar: 'هالة_الثدي',
+    qid: 'Q385143',
+    ta98: 'A16.0.02.012',
+  },
+  nipple: {
+    en: 'Nipple',
+    ar: 'حلمة_الثدي',
+    qid: 'Q188641',
+    ta98: 'A16.0.02.004',
+  },
+  'areolar tubercles': {
+    en: 'Areolar_glands',
+    ar: 'غدد_هالية',
+    qid: 'Q1409152',
+    ta98: 'A16.0.02.013',
+  },
+  'axillary mammary lymphatic pathway': {
+    en: 'Axillary_lymph_nodes',
+    ar: 'عقد_لمفية_إبطية',
+    qid: 'Q792561',
+  },
+  'medial mammary arterial branch': {
+    en: 'Internal_thoracic_artery',
+    ar: 'شريان_صدري_داخلي',
+    qid: 'Q707137',
+    ta98: 'A12.2.08.037',
+  },
+  'lateral mammary arterial branch': {
+    en: 'Lateral_thoracic_artery',
+    ar: 'شريان_صدري_وحشي',
+    qid: 'Q707564',
+    ta98: 'A12.2.09.012',
+  },
+  'medial mammary venous branch': {
+    en: 'Internal_thoracic_vein',
+    ar: 'وريد_صدري_داخلي',
+    qid: 'Q6047992',
+  },
+  'lateral mammary venous branch': {
+    en: 'Lateral_thoracic_vein',
+    ar: 'وريد_صدري_وحشي',
+    qid: 'Q6495679',
+  },
+  'intercostal branch to areola': {
+    en: 'Intercostal_nerves',
+    ar: 'أعصاب_وربية',
+    qid: 'Q949438',
+  },
 };
 
 const EXACT_ONLY_DISAMBIGUATION_KEYS = new Set([

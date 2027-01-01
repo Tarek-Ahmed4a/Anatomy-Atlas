@@ -168,7 +168,7 @@ export function resolveExplodeClusterId(
   }
 
   if (system === 'visceral') {
-    if (/\b(mammary|breast|nipple|areola|mamma)\b/i.test(text)) {
+    if (/\b(mammary|retromammary|breast|nipple|areola|areolar|lactiferous|mamma)\b/i.test(text)) {
       return `visceral_mammary_${lr}`;
     }
     if (/\b(kidney|renal|ureter|suprarenal|adrenal)\b/i.test(text)) {
