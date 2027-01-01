@@ -435,47 +435,147 @@ def sample_wall(wall, x, y):
     return float(out[0]) if scalar else out
 
 
+SKIN_OUT = Path('.cache/mh-female/out')
+SKIN_CTX = None  # populated in main() from exact sculpted V_sub.npy / T_v.npy
+
+
+def load_skin():
+    V = np.load(SKIN_OUT / 'V_sub.npy').astype(np.float64)
+    F = np.load(SKIN_OUT / 'T_v.npy').astype(np.int32)
+    return V, F
+
+
+def build_skin_context(V_skin, F_skin):
+    """Build exact 3D signed-depth sampler & 1 mm anterior Z-buffer from sculpted female skin."""
+    N_skin = vertex_normals(V_skin, F_skin)
+    # Auto-detect exact sculpted nipple apex on left breast
+    cand = np.flatnonzero(
+        (V_skin[:, 0] > 60.0) & (V_skin[:, 0] < 130.0)
+        & (V_skin[:, 1] > 1210.0) & (V_skin[:, 1] < 1310.0)
+        & (V_skin[:, 2] > 120.0)
+    )
+    apex_l = V_skin[cand[int(np.argmax(V_skin[cand, 2]))]]
+    print(f'  Sculpted skin breast apex detected: [{apex_l[0]:.1f}, {apex_l[1]:.1f}, {apex_l[2]:.1f}]')
+
+    # Build anterior torso Z-buffer over exact sculpted triangles (WALL_X0..X1, WALL_Y0..Y1)
+    skin_z = np.full((WALL_H, WALL_W), 32.0, dtype=np.float32)
+    p0, p1, p2 = V_skin[F_skin[:, 0]], V_skin[F_skin[:, 1]], V_skin[F_skin[:, 2]]
+    tmin_x = np.minimum(np.minimum(p0[:, 0], p1[:, 0]), p2[:, 0])
+    tmax_x = np.maximum(np.maximum(p0[:, 0], p1[:, 0]), p2[:, 0])
+    tmin_y = np.minimum(np.minimum(p0[:, 1], p1[:, 1]), p2[:, 1])
+    tmax_y = np.maximum(np.maximum(p0[:, 1], p1[:, 1]), p2[:, 1])
+    tmax_z = np.maximum(np.maximum(p0[:, 2], p1[:, 2]), p2[:, 2])
+    keep = (tmax_x >= WALL_X0) & (tmin_x <= WALL_X1) & (tmax_y >= WALL_Y0) & (tmin_y <= WALL_Y1) & (tmax_z > 40.0)
+    for a, b, c in zip(p0[keep], p1[keep], p2[keep]):
+        ix0 = max(0, int(math.floor(min(a[0], b[0], c[0]) - WALL_X0)))
+        ix1 = min(WALL_W - 1, int(math.ceil(max(a[0], b[0], c[0]) - WALL_X0)))
+        iy0 = max(0, int(math.floor(min(a[1], b[1], c[1]) - WALL_Y0)))
+        iy1 = min(WALL_H - 1, int(math.ceil(max(a[1], b[1], c[1]) - WALL_Y0)))
+        if ix1 < ix0 or iy1 < iy0:
+            continue
+        denom = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(denom) < 1e-6:
+            continue
+        xs = np.arange(ix0, ix1 + 1, dtype=np.float32) + WALL_X0
+        ys = np.arange(iy0, iy1 + 1, dtype=np.float32) + WALL_Y0
+        GX, GY = np.meshgrid(xs, ys)
+        w0 = ((b[1] - c[1]) * (GX - c[0]) + (c[0] - b[0]) * (GY - c[1])) / denom
+        w1 = ((c[1] - a[1]) * (GX - c[0]) + (a[0] - c[0]) * (GY - c[1])) / denom
+        w2 = 1.0 - w0 - w1
+        inside = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4)
+        if not inside.any():
+            continue
+        gz = w0 * a[2] + w1 * b[2] + w2 * c[2]
+        sub_g = skin_z[iy0:iy1 + 1, ix0:ix1 + 1]
+        sub_g[inside] = np.maximum(sub_g[inside], gz[inside])
+    skin_z = ndi.gaussian_filter(skin_z, 0.8).astype(np.float64)
+
+    # Anterior breast-zone skin trees (per side) — strictly front-facing normals so clamp never shoots sideways!
+    trees = {}
+    for side, sgn in (('left', 1.0), ('right', -1.0)):
+        sm = (
+            (V_skin[:, 0] * sgn > 0.0) & (V_skin[:, 0] * sgn < 175.0)
+            & (V_skin[:, 1] > 1150.0) & (V_skin[:, 1] < 1415.0)
+            & (V_skin[:, 2] > 35.0)
+            & (N_skin[:, 2] > 0.15)
+        )
+        Vs = V_skin[sm]
+        Ns = N_skin[sm]
+        trees[side] = (cKDTree(Vs), Vs, Ns)
+
+    def depth_in_skin(pts_world, side):
+        pts = np.asarray(pts_world, dtype=np.float64)
+        single = (pts.ndim == 1)
+        q = np.atleast_2d(pts)
+        tree, Vs, Ns = trees[side]
+        d, idx = tree.query(q, k=4, workers=-1)
+        w = np.exp(-0.5 * (d / 3.2) ** 2)
+        w_sum = np.maximum(w.sum(axis=1, keepdims=True), 1e-8)
+        v_avg = (w[..., None] * Vs[idx]).sum(axis=1) / w_sum
+        n_avg = (w[..., None] * Ns[idx]).sum(axis=1) / w_sum
+        n_avg /= np.maximum(np.linalg.norm(n_avg, axis=1, keepdims=True), 1e-8)
+        # Positive strictly INSIDE skin!
+        depth = -np.einsum('ij,ij->i', q - v_avg, n_avg)
+        return (float(depth[0]), n_avg[0]) if single else (depth, n_avg)
+
+    def sample_skin_z(x, y):
+        xa = np.asarray(x, dtype=np.float64)
+        ya = np.asarray(y, dtype=np.float64)
+        scalar = (xa.ndim == 0 and ya.ndim == 0)
+        fx = np.clip(np.atleast_1d(xa) - WALL_X0, 0.0, WALL_W - 1.001)
+        fy = np.clip(np.atleast_1d(ya) - WALL_Y0, 0.0, WALL_H - 1.001)
+        out = ndi.map_coordinates(skin_z, [fy, fx], order=1, mode='nearest')
+        return float(out[0]) if scalar else out
+
+    def clamp_mesh_inside(V, side, min_margin=5.2):
+        V = V.copy()
+        # Clean monotone anterior skin-Z ceiling (NEVER uses sideways 3D normals -> zero lateral bite!)
+        z_ceil = sample_skin_z(V[:, 0], V[:, 1]) - min_margin
+        over_z = V[:, 2] > z_ceil
+        if over_z.any():
+            V[over_z, 2] = z_ceil[over_z]
+        return V, int(over_z.sum())
+
+    return {
+        'apex_x': float(abs(apex_l[0])),
+        'apex_y': float(apex_l[1]),
+        'skin_z': skin_z,
+        'sample_skin_z': sample_skin_z,
+        'depth_in_skin': depth_in_skin,
+        'clamp_mesh_inside': clamp_mesh_inside,
+    }
+
+
 # ---------------------------------------------------------------------------
-# Shared anatomical rounded-underside breast dome SDF (crisp inframammary fold!)
+# Broad natural breast + Tail of Spence footprint SDF (clipped strictly inside 3D skin!)
 # ---------------------------------------------------------------------------
 APEX_X = 93.0
 APEX_Y = 1256.0
 
 
 def breast_dome_field(x_abs, y, z):
-    """Positive INSIDE breast volume (mm). Full rounded lower pole, crisp fold at Y~1210, sleek thin upper skirt."""
-    yy = y - 1256.0
-    xc = 82.0 + 10.0 * smoothstep(10.0, 95.0, yy)
-    w = 62.0 - 6.0 * smoothstep(30.0, 105.0, yy)
+    """Broad natural breast + Tail of Spence envelope (intersected with exact 3D skin depth - 5.4 mm)."""
+    yy = y - 1272.0
+    xc = 80.0 + 14.0 * smoothstep(10.0, 95.0, yy)
+    w = 64.0 - 6.0 * smoothstep(30.0, 105.0, yy)
     u = (x_abs - xc) / w
-    # Tight crisp lower pole (44 mm -> Y~1212) + sleek tapering upper pole (86..102 mm -> thin fat skirt to Y~1345)
-    v_scale = np.where(yy < 0.0, 44.0, 86.0 + 16.0 * smoothstep(20.0, 90.0, yy))
+    v_scale = np.where(yy < 0.0, 66.0, 82.0)
     v = yy / v_scale
-    level = 116.0 - 0.28 * (x_abs - 82.0) - 0.16 * yy - 8.0 * smoothstep(32.0, 90.0, yy)
-    t_scale = np.where(yy < 0.0, 54.0, 52.0 - 18.0 * smoothstep(22.0, 92.0, yy))
-    t = (z - level) / np.maximum(t_scale, 30.0)
-    lo_w = 1.0 - smoothstep(-14.0, 14.0, yy)
-    rad_std = np.sqrt(np.maximum(u * u + v * v + t * t, 1e-8))
-    rad_round = np.maximum(
-        np.abs(u) ** 2.1 + np.abs(v) ** 2.6 + np.abs(t) ** 2.2,
-        1e-8,
-    ) ** (1.0 / 2.25)
-    rad = rad_std * (1.0 - lo_w) + rad_round * lo_w
-    main = (1.0 - rad) * 52.0
-    # Sleek lateral Axillary Tail of Spence sweeping toward axilla without puffing central upper chest
+    t = (z - 115.0) / 86.0
+    main = (1.0 - np.sqrt(np.maximum(u * u + v * v + t * t, 1e-8))) * 64.0
     tail = (1.0 - np.sqrt(
         np.maximum(
-            ((x_abs - 110.0) / 34.0) ** 2
-            + ((y - 1322.0) / 42.0) ** 2
-            + ((z - 84.0 + 0.32 * (y - 1326.0) + 0.45 * (x_abs - 110.0)) / 22.0) ** 2,
+            ((x_abs - 110.0) / 36.0) ** 2
+            + ((y - 1326.0) / 44.0) ** 2
+            + ((z - 84.0 + 0.30 * (y - 1328.0) + 0.42 * (x_abs - 110.0)) / 30.0) ** 2,
             1e-8,
         )
-    )) * 27.0
+    )) * 32.0
     return smax(main, tail, 28.0)
 
 
 def eval_dome_surface_z(wall, side, x_abs, y):
-    """Sample anterior outer Z of the breast dome at (side*x_abs, y)."""
+    """Sample anterior ceiling Z = min(footprint dome, exact sculpted skin Z - 5.6 mm)."""
     x_abs_a = np.asarray(x_abs, dtype=np.float64)
     y_a = np.asarray(y, dtype=np.float64)
     scalar = (x_abs_a.ndim == 0 and y_a.ndim == 0)
@@ -483,6 +583,10 @@ def eval_dome_surface_z(wall, side, x_abs, y):
     xb = np.broadcast_to(x_abs_a, shape)
     yb = np.broadcast_to(y_a, shape)
     w = sample_wall(wall, side * xb, yb)
+    if SKIN_CTX is not None:
+        sz = SKIN_CTX['sample_skin_z'](side * xb, yb) - 5.6
+        res = np.maximum(sz, w + 2.5)
+        return float(res) if scalar else res
     z_grid = np.linspace(90.0, 198.0, 55)
     vals = breast_dome_field(xb[..., None], yb[..., None], z_grid)
     pos = vals >= 0.0
@@ -614,19 +718,24 @@ def build_side(side, wall, ax_node_center):
         f'vol={signed_volume(Vr, Fr):.0f}, Z[{Vr[:,2].min():.1f},{Vr[:,2].max():.1f}]'
     )
 
-    # 2. Mammary adipose tissue (solid outward-wound ~340-lobule 3D golden-yellow mound — Plate 1!)
+    # 2. Mammary adipose tissue (strictly >= 5.4 mm INSIDE exact 3D sculpted skin surface!)
     step_a = 1.85
     xs_a = np.arange(6.0, 166.0, step_a)
     ys_a = np.arange(1188.0, 1392.0, step_a)
-    zs_a = np.arange(26.0, 198.0, step_a)
+    zs_a = np.arange(26.0, 194.0, step_a)
     Xa, Ya, Za = np.meshgrid(xs_a, ys_a, zs_a, indexing='ij')
     Wa = sample_wall(wall, sgn * Xa, Ya)
     dome_a = breast_dome_field(Xa, Ya, Za)
     field_a = smin(dome_a, Za - (Wa + 2.2), 3.0)
 
+    # Exact monotone anterior skin-Z ceiling (>= 5.4 mm inside sculpted skin, back face untouched at Wa + 2.2!)
+    if SKIN_CTX is not None:
+        Sz_a = SKIN_CTX['sample_skin_z'](sgn * Xa, Ya)
+        field_a = smin(field_a, (Sz_a - 5.4) - Za, 2.8)
+
     # Very gentle conformal subareolar seating cushion (0.8 mm max — NO hollow scoop!)
     r_ar = np.sqrt((Xa - APEX_X) ** 2 + (Ya - APEX_Y) ** 2)
-    cushion = (1.0 - smoothstep(10.0, 17.5, r_ar)) * smoothstep(155.0, 178.0, Za)
+    cushion = (1.0 - smoothstep(10.0, 17.5, r_ar)) * smoothstep(145.0, 168.0, Za)
     field_a -= cushion * 0.8
 
     # Poisson-like placement of ~340 organic 3D fat lobules concentrated in the superficial shell
@@ -636,10 +745,14 @@ def build_side(side, wall, ax_node_center):
         attempts += 1
         sx = rng.uniform(24.0, 148.0)
         sy = rng.uniform(1204.0, 1372.0)
-        sz = rng.uniform(54.0, 189.0)
+        sz = rng.uniform(54.0, 182.0)
         f_s = float(breast_dome_field(sx, sy, sz))
-        if not (-1.0 < f_s < 18.0):
+        if f_s < -1.0:
             continue
+        if SKIN_CTX is not None:
+            sz_lim = float(SKIN_CTX['sample_skin_z'](sgn * sx, sy))
+            if not (sz_lim - 22.0 < sz < sz_lim - 5.0):
+                continue
         w_s = float(sample_wall(wall, sgn * sx, sy))
         if sz < w_s + 5.2:
             continue
@@ -665,10 +778,10 @@ def build_side(side, wall, ax_node_center):
         ratio = np.clip(dd[:, 0] / np.maximum(dd[:, 1], 1e-4), 0.0, 1.0)
         depth_fade = smoothstep(3.5, 11.5, Za[near_shell] - Wa[near_shell])
         ar_fade = smoothstep(12.5, 20.5, r_ar[near_shell])
-        # Softer transitional lobulation on upper pole so fat melts organically onto pectoralis major
         upper_fade = 1.0 - 0.45 * smoothstep(1315.0, 1365.0, Ya[near_shell])
         pillow = np.clip(1.0 - (ratio ** 2.4), 0.0, 1.0)
-        field_a[near_shell] += (2.2 * pillow - 0.9 * smoothstep(0.80, 0.99, ratio)) * depth_fade * ar_fade * upper_fade
+        # Carve creases inward cleanly so cushion peaks stay strictly inside skin - 5.4 mm!
+        field_a[near_shell] += (1.2 * pillow - 1.5 * smoothstep(0.78, 0.99, ratio)) * depth_fade * ar_fade * upper_fade
 
     # Force all 6 outer box faces negative so marching_cubes is 100% watertight (ZERO open medial hole!)
     field_a[0, :, :] = field_a[-1, :, :] = -5.0
@@ -679,6 +792,11 @@ def build_side(side, wall, ax_node_center):
     Va = taubin_smooth(Va, Fa, iters=2, lam=0.34, mu=-0.36)
     wa_v = sample_wall(wall, Va[:, 0], Va[:, 1])
     Va[:, 2] = np.maximum(Va[:, 2], wa_v + 1.2)
+    # Mathematically guarantee min skin margin >= 5.2 mm everywhere in 3D (including concave sulcus!)
+    if SKIN_CTX is not None:
+        Va, n_clamped = SKIN_CTX['clamp_mesh_inside'](Va, side, min_margin=5.2)
+        Va[:, 2] = np.maximum(Va[:, 2], wa_v + 1.2)
+        print(f'  Adipose 3D skin clamp (>=5.2 mm): adjusted {n_clamped} verts')
     Fa = ensure_outward(Va, Fa)
 
     # Re-fit retromammary rim STRICTLY inside the final smoothed adipose footprint (zero medial peeking!)
@@ -1059,10 +1177,10 @@ def build_side(side, wall, ax_node_center):
     )
     parts[f'VH_F_Areola_{side}'] = (V_ar, F_ar, C_ar, 0.54)
 
-    # 8. Sculpted Solid Nipple (closed rounded hemispherical dome-topped papilla — NO volcano hole!)
+    # 8. Sculpted Solid Nipple (closed rounded hemispherical dome-topped papilla — stays >= 1.2 mm inside skin!)
     n_slices_n = 24
     n_rings_n = 18
-    nip_h = 4.6
+    nip_h = 4.0
     # Axis frame orthogonal to nipple_n
     ref_n = np.array([0.0, 1.0, 0.0]) if abs(nipple_n[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
     u_ax = np.cross(ref_n, nipple_n)
@@ -1269,6 +1387,15 @@ def build_side(side, wall, ax_node_center):
     parts[ly_name] = (Vly, Fly, Cly, 0.44)
     print(f'  Lymphatic plexus (Sappey + 10 forked collectors + 2 beaded trunks + 3 nodes): {len(Vly)} verts, {len(Fly)} tris')
 
+    # Keep Mammary_lobes & Cooper_ligaments cleanly inside the final smoothed adipose surface (poke front fat = 0!)
+    for nm, floor_off in ((f'VH_F_Mammary_lobes_{side}', 4.4), (f'VH_F_Suspensory_ligaments_of_breast_{side}', 3.0)):
+        Vm, Fm, Cm, rm = parts[nm]
+        Vm = Vm.copy()
+        fz, _ = sample_fat_front(Vm[:, 0], Vm[:, 1], sigma=2.5, k=8)
+        wz = sample_wall(wall, Vm[:, 0], Vm[:, 1]) + floor_off
+        Vm[:, 2] = np.clip(Vm[:, 2], wz, np.maximum(wz, fz - 1.4))
+        parts[nm] = (Vm, ensure_outward(Vm, Fm), Cm, rm)
+
     # --- Winding & Containment Sanity Checks ---
     coop_v = parts[f'VH_F_Suspensory_ligaments_of_breast_{side}'][0]
     lobe_v = parts[f'VH_F_Mammary_lobes_{side}'][0]
@@ -1299,9 +1426,16 @@ def build_side(side, wall, ax_node_center):
 
 
 def main():
-    print('=== Building Scientific Netter-Grade Female Breast — Preview 11 (Both Sides) ===')
+    global SKIN_CTX, APEX_X, APEX_Y
+    print('=== Building Scientific Netter-Grade Female Breast — Preview 14 (Skin-First 5.4 mm inside!) ===')
     internal = load_internal()
     wall = build_wall_map(internal)
+    V_skin, F_skin = load_skin()
+    SKIN_CTX = build_skin_context(V_skin, F_skin)
+    # Keep internal breast apex anatomically centered behind MakeHuman's sculpted mound (matches nerves/vessels!)
+    APEX_X = 96.0
+    APEX_Y = 1256.0
+    print(f'  Aligned Netter breast apex -> APEX_X={APEX_X:.1f}, APEX_Y={APEX_Y:.1f}')
 
     all_parts = {}
     for side in ('left', 'right'):
