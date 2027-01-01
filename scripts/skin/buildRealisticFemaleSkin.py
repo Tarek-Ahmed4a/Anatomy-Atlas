@@ -983,7 +983,7 @@ def main():
         kept_fuvs.append(ft)
     body_faces, body_fuvs = kept_faces, kept_fuvs
     print(f'  Dropped {dropped_inner} hidden interior mouth/socket-bag quads')
-    # Pure C-infinity ellipsoidal breast alignment over VH_F_Mammary_adipose_tissue
+    # Crisp inframammary-preserving mound lift + under-breast crease tuck + sleek upper-chest tuck
     breast_refs = read_packed('breast')
     breast_dict = {n: (p, f) for n, p, f in breast_refs}
     for side in ['left', 'right']:
@@ -992,21 +992,41 @@ def main():
         ad_p, _ = breast_dict[f'VH_F_Mammary_adipose_tissue_{side}']
         apex = np_p.mean(0)
         cx = float(0.5 * (apex[0] + ad_p.mean(0)[0]))
-        dy_raw = V[:, 1] - (apex[1] - 8.0)
-        dy_scale = np.where(dy_raw < 0.0, 58.0, 74.0)
-        dx = (V[:, 0] - cx) / 88.0
-        dy = dy_raw / dy_scale
-        r2 = dx * dx + dy * dy
         front = smoothstep(28.0, 78.0, V[:, 2])
-        w = np.exp(-0.5 * r2) * front * (V[:, 0] * sgn > 4.0)
+        side_pos = (V[:, 0] * sgn > 8.0)
+        imf_mask = smoothstep(1206.0, 1226.0, V[:, 1])
+        up_mask = 1.0 - smoothstep(1292.0, 1345.0, V[:, 1])
+        lat_mask = np.exp(-0.5 * ((V[:, 0] - cx) / 56.0) ** 2) * side_pos
+        w = imf_mask * up_mask * lat_mask * front
         near_apex = np.where((np.abs(V[:, 0] - apex[0]) < 24) & (np.abs(V[:, 1] - apex[1]) < 24) & (V[:, 2] > 60))[0]
         cur_z = float(np.percentile(V[near_apex, 2], 95)) if len(near_apex) else 155.0
         need_z = max(0.0, float(apex[2] + 6.0 - cur_z))
         print(f'  Breast {side}: apexZ={apex[2]:.1f}, current skinZ={cur_z:.1f}, shift=+{need_z:.1f} mm')
         if need_z > 0.5:
             V[:, 2] += w * need_z
-        # Gentle lateral ellipsoidal wrap (+X) — mathematically smooth, zero heightfield wrinkles!
-        V[:, 0] += sgn * w * 8.0
+        # Subtle rounded lower-pole fullness (peaks at Y=1238, fades cleanly to 0 at Y=1208 & Y=1278)
+        lo_full = (
+            np.exp(-0.5 * ((V[:, 1] - 1238.0) / 17.0) ** 2)
+            * smoothstep(1208.0, 1220.0, V[:, 1])
+            * (1.0 - smoothstep(1262.0, 1278.0, V[:, 1]))
+            * lat_mask
+            * front
+        )
+        V[:, 2] += lo_full * 3.5
+        # Gentle lateral ellipsoidal wrap (+X)
+        V[:, 0] += sgn * w * 6.0
+
+    # Crisp Inframammary Fold & Ribcage Tuck (Y=1152..1218) — removes tent ramp below breast smoothly!
+    front_all = smoothstep(28.0, 78.0, V[:, 2])
+    chest_x_imf = smoothstep(18.0, 44.0, np.abs(V[:, 0])) * (1.0 - smoothstep(130.0, 155.0, np.abs(V[:, 0])))
+    imf_tuck = (
+        np.exp(-0.5 * ((V[:, 1] - 1196.0) / 17.0) ** 2)
+        * smoothstep(1152.0, 1182.0, V[:, 1])
+        * (1.0 - smoothstep(1204.0, 1220.0, V[:, 1]))
+        * chest_x_imf
+        * front_all
+    )
+    V[:, 2] -= imf_tuck * 4.8
 
     # Subtle body registration check: shift lower torso/pelvis/feet X/Z slightly if needed
     # Save pre-conformed base_V so we can compare & fit .mhclo cleanly AFTER conformance!
@@ -1113,8 +1133,8 @@ def main():
     hand_excl = smoothstep(195.0, 215.0, np.abs(V_sub[:, 0])) * (1.0 - smoothstep(875.0, 935.0, V_sub[:, 1]))
     br_excl = (
         smoothstep(72.0, 96.0, V_sub[:, 2])
-        * smoothstep(1180.0, 1210.0, V_sub[:, 1])
-        * (1.0 - smoothstep(1335.0, 1370.0, V_sub[:, 1]))
+        * smoothstep(1206.0, 1224.0, V_sub[:, 1])
+        * (1.0 - smoothstep(1308.0, 1340.0, V_sub[:, 1]))
         * smoothstep(24.0, 48.0, np.abs(V_sub[:, 0]))
         * (1.0 - smoothstep(162.0, 182.0, np.abs(V_sub[:, 0])))
     )
@@ -1163,12 +1183,12 @@ def main():
             V_sm = 0.78 * V_sm + 0.22 * (A_norm @ V_sm)
         V_sub = V_sub * (1.0 - sm_w) + V_sm * sm_w
 
-    # Pure low-frequency Laplacian-smoothed breast clearance (ZERO X=0 crossing, glass-smooth upper chest!)
+    # Pure low-frequency Laplacian-smoothed breast clearance (preserves crisp inframammary crease!)
     br_pts = int_pts[br_mask]
     br_allow_w = (
         smoothstep(50.0, 78.0, V_sub[:, 2])
-        * smoothstep(1145.0, 1180.0, V_sub[:, 1])
-        * (1.0 - smoothstep(1365.0, 1410.0, V_sub[:, 1]))
+        * smoothstep(1204.0, 1222.0, V_sub[:, 1])
+        * (1.0 - smoothstep(1322.0, 1362.0, V_sub[:, 1]))
         * (1.0 - smoothstep(168.0, 192.0, np.abs(V_sub[:, 0])))
     )
     def run_breast_pass(label, soft_final=False):
@@ -1187,7 +1207,7 @@ def main():
         sp_b = push_b.copy()
         for _ in range(3):
             sp_b = np.maximum(push_b * 0.94, A_norm @ sp_b)
-        for _ in range(22):
+        for _ in range(10):
             sp_b = A_norm @ sp_b
         sp_b = np.maximum(push_b * (0.96 if soft_final else 0.85), sp_b)
         if soft_final:
@@ -1203,10 +1223,10 @@ def main():
         if not run_breast_pass(f'Smooth breast pass {bi}'):
             break
 
-    # Silky tangential polish covering FULL breast dome + inframammary fold (Y=1160..1435) & neck base
+    # Volume- & crease-preserving Taubin smoothing across breast dome + inframammary crease (eliminates pinches!)
     chest_pol = (
-        smoothstep(1160.0, 1190.0, V_sub[:, 1])
-        * (1.0 - smoothstep(1400.0, 1435.0, V_sub[:, 1]))
+        smoothstep(1192.0, 1214.0, V_sub[:, 1])
+        * (1.0 - smoothstep(1325.0, 1365.0, V_sub[:, 1]))
         * smoothstep(66.0, 92.0, V_sub[:, 2])
         * (1.0 - smoothstep(155.0, 178.0, np.abs(V_sub[:, 0])))
     )[:, None]
@@ -1218,8 +1238,9 @@ def main():
     )[:, None]
     pol_w = np.clip(chest_pol + neck_pol, 0.0, 1.0)
     V_p = V_sub.copy()
-    for _ in range(10):
-        V_p = 0.78 * V_p + 0.22 * (A_norm @ V_p)
+    for _ in range(8):
+        V_p = V_p + 0.34 * ((A_norm @ V_p) - V_p)
+        V_p = V_p - 0.35 * ((A_norm @ V_p) - V_p)
     V_sub = V_sub * (1.0 - pol_w) + V_p * pol_w
     # Final safety breast pass so minimum skin margin stays strictly >= 5.0 mm without spiky bumps
     run_breast_pass('Smooth breast safety pass', soft_final=True)

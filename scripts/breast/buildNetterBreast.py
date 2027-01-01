@@ -436,31 +436,42 @@ def sample_wall(wall, x, y):
 
 
 # ---------------------------------------------------------------------------
-# Shared anatomical teardrop dome SDF
+# Shared anatomical rounded-underside breast dome SDF (crisp inframammary fold!)
 # ---------------------------------------------------------------------------
 APEX_X = 93.0
-APEX_Y = 1264.0
+APEX_Y = 1256.0
 
 
 def breast_dome_field(x_abs, y, z):
-    """Positive INSIDE breast volume (mm). Broad lower pole, sleek athletic projection + Tail of Spence."""
-    yy = y - 1269.0
-    xc = 80.0 + 13.0 * smoothstep(5.0, 115.0, yy)
-    w = 63.0 - 7.5 * smoothstep(32.0, 118.0, yy)
+    """Positive INSIDE breast volume (mm). Full rounded lower pole, crisp fold at Y~1210, sleek thin upper skirt."""
+    yy = y - 1256.0
+    xc = 82.0 + 10.0 * smoothstep(10.0, 95.0, yy)
+    w = 62.0 - 6.0 * smoothstep(30.0, 105.0, yy)
     u = (x_abs - xc) / w
-    v = yy / (64.0 + 30.0 * smoothstep(-18.0, 79.0, yy))
-    level = 115.0 - 0.29 * (x_abs - 80.0) - 0.21 * yy - 14.0 * smoothstep(5.0, 85.0, yy)
-    t = (z - level) / 52.0
-    main = (1.0 - np.sqrt(np.maximum(u * u + v * v + t * t, 1e-8))) * 56.0
+    # Tight crisp lower pole (44 mm -> Y~1212) + sleek tapering upper pole (86..102 mm -> thin fat skirt to Y~1345)
+    v_scale = np.where(yy < 0.0, 44.0, 86.0 + 16.0 * smoothstep(20.0, 90.0, yy))
+    v = yy / v_scale
+    level = 116.0 - 0.28 * (x_abs - 82.0) - 0.16 * yy - 8.0 * smoothstep(32.0, 90.0, yy)
+    t_scale = np.where(yy < 0.0, 54.0, 52.0 - 18.0 * smoothstep(22.0, 92.0, yy))
+    t = (z - level) / np.maximum(t_scale, 30.0)
+    lo_w = 1.0 - smoothstep(-14.0, 14.0, yy)
+    rad_std = np.sqrt(np.maximum(u * u + v * v + t * t, 1e-8))
+    rad_round = np.maximum(
+        np.abs(u) ** 2.1 + np.abs(v) ** 2.6 + np.abs(t) ** 2.2,
+        1e-8,
+    ) ** (1.0 / 2.25)
+    rad = rad_std * (1.0 - lo_w) + rad_round * lo_w
+    main = (1.0 - rad) * 52.0
+    # Sleek lateral Axillary Tail of Spence sweeping toward axilla without puffing central upper chest
     tail = (1.0 - np.sqrt(
         np.maximum(
-            ((x_abs - 108.0) / 34.0) ** 2
-            + ((y - 1326.0) / 44.0) ** 2
-            + ((z - 84.0 + 0.32 * (y - 1330.0) + 0.45 * (x_abs - 108.0)) / 27.0) ** 2,
+            ((x_abs - 110.0) / 34.0) ** 2
+            + ((y - 1322.0) / 42.0) ** 2
+            + ((z - 84.0 + 0.32 * (y - 1326.0) + 0.45 * (x_abs - 110.0)) / 22.0) ** 2,
             1e-8,
         )
-    )) * 29.0
-    return smax(main, tail, 24.0)
+    )) * 27.0
+    return smax(main, tail, 28.0)
 
 
 def eval_dome_surface_z(wall, side, x_abs, y):
@@ -561,7 +572,7 @@ def build_side(side, wall, ax_node_center):
     parts = {}
 
     # Compute exact organic teardrop base footprint
-    cx_r, cy_r = 84.0, 1280.0
+    cx_r, cy_r = 82.0, 1282.0
     base_thetas, r_base_raw = compute_base_polar_contour(wall, sgn, cx=cx_r, cy=cy_r, n_theta=64)
     r_base_smooth = ndi.gaussian_filter1d(r_base_raw, sigma=2.0, mode='wrap')
 
