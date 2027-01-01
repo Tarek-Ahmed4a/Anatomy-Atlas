@@ -386,11 +386,11 @@ def build_skin_textures(base_V_final, base_UV, base_T_v, base_T_uv, breast_marks
     corner_color = np.median(albedo[int(0.02 * H):int(0.08 * H), int(0.92 * W):int(0.98 * W)].reshape(-1, 3), axis=0)
     albedo[int(0.84 * H):, int(0.95 * W):] = corner_color
 
-    # Subtle color calibration: healthy, natural lifelike warmth (not chalky-pale or orange)
-    albedo = np.clip(albedo ** 1.05, 0, 1)
-    albedo[..., 0] = np.clip(albedo[..., 0] * 0.99, 0, 1)
-    albedo[..., 1] = np.clip(albedo[..., 1] * 0.935, 0, 1)
-    albedo[..., 2] = np.clip(albedo[..., 2] * 0.895, 0, 1)
+    # Fresh warm-ivory rose sculptural skin calibration
+    albedo = np.clip(albedo ** 1.02, 0, 1)
+    albedo[..., 0] = np.clip(albedo[..., 0] * 1.00, 0, 1)
+    albedo[..., 1] = np.clip(albedo[..., 1] * 0.945, 0, 1)
+    albedo[..., 2] = np.clip(albedo[..., 2] * 0.915, 0, 1)
 
     # Subtle natural healthy lip blush (soft rosy terracotta)
     lip_soft = ndi.gaussian_filter(np.clip(m_lips, 0, 1), 2.5)[..., None]
@@ -443,13 +443,13 @@ def build_skin_textures(base_V_final, base_UV, base_T_v, base_T_uv, breast_marks
     Image.fromarray(normal_u8, 'RGB').save(TEX_OUT / 'skin_normal.png', optimize=True)
 
     # --- Anatomical Roughness Map (glTF metallicRoughnessTexture: G=roughness, B=metalness=0) ---
-    rough = np.full((NH, NW), 0.60, dtype=np.float32)  # realistic matte body skin
-    rough = rough * (1.0 - 0.85 * m_face_s) + 0.48 * (0.85 * m_face_s)  # natural face sheen (T-zone)
-    rough = rough * (1.0 - 0.7 * m_ears_s) + 0.52 * (0.7 * m_ears_s)
-    rough = rough * (1.0 - 0.7 * m_elid_s) + 0.46 * (0.7 * m_elid_s)
-    rough = rough * (1.0 - 0.7 * m_area_s) + 0.51 * (0.7 * m_area_s)
-    rough = rough * (1.0 - 0.9 * m_lips_s) + 0.36 * (0.9 * m_lips_s)  # natural hydrated lips
-    rough = rough * (1.0 - 0.95 * nail_s) + 0.25 * (0.95 * nail_s)  # natural glossy keratin nails
+    rough = np.full((NH, NW), 0.51, dtype=np.float32)  # luminous satin sculptural body skin
+    rough = rough * (1.0 - 0.85 * m_face_s) + 0.45 * (0.85 * m_face_s)  # refined face sheen
+    rough = rough * (1.0 - 0.7 * m_ears_s) + 0.48 * (0.7 * m_ears_s)
+    rough = rough * (1.0 - 0.7 * m_elid_s) + 0.44 * (0.7 * m_elid_s)
+    rough = rough * (1.0 - 0.7 * m_area_s) + 0.49 * (0.7 * m_area_s)
+    rough = rough * (1.0 - 0.9 * m_lips_s) + 0.34 * (0.9 * m_lips_s)  # hydrated lips
+    rough = rough * (1.0 - 0.95 * nail_s) + 0.24 * (0.95 * nail_s)  # glossy keratin nails
     rough += pores_fine * 0.03 * (1.0 - 0.8 * nail_s)
     rough = np.clip(rough, 0.20, 0.82)
     mr = np.zeros((NH, NW, 3), dtype=np.uint8)
@@ -735,6 +735,10 @@ def main():
                 shift = np.clip(za_mid - mh_mid, -36.0, 36.0)
                 if d >= 2:
                     shift[2] -= 5.0
+                if 2 <= d <= 3:
+                    shift[2] -= 3.5
+                elif d == 4:
+                    shift[2] -= 1.5
                 if d == 5:
                     shift[1] -= 3.0
                     shift[2] -= 2.0
@@ -834,13 +838,13 @@ def main():
     # Micro central hyoid cushion (covers 2px white cervical fascia pinprick without softening jawline!)
     hyoid_w = np.exp(-0.5 * (V[:, 0] / 16.0) ** 2) * smoothstep(1494.0, 1505.0, y) * (1.0 - smoothstep(1514.0, 1524.0, y)) * smoothstep(18.0, 32.0, V[:, 2])
     V[:, 2] += hyoid_w * np.maximum(0.0, 43.0 - V[:, 2])
-    # 3a2. Smooth athletic deltoid-cap wrap (buries Deltoid_fascia & Acromial deltoid speck!)
+    # 3a2. Sleek athletic deltoid-cap wrap (refined feminine shoulders!)
     sh_w = (
         smoothstep(1290.0, 1345.0, y)
         * (1.0 - smoothstep(1425.0, 1465.0, y))
         * smoothstep(145.0, 185.0, np.abs(V[:, 0]))
     )
-    V[:, 0] += sh_w * np.sign(V[:, 0]) * 14.0
+    V[:, 0] += sh_w * np.sign(V[:, 0]) * 10.0
     V[:, 2] -= sh_w * smoothstep(20.0, -35.0, V[:, 2]) * 8.0
     clav_w = smoothstep(1320.0, 1385.0, y) * (1.0 - smoothstep(1465.0, 1498.0, y)) * (np.abs(V[:, 0]) < 165.0) * smoothstep(-5.0, 45.0, V[:, 2])
     V[:, 2] += clav_w * 13.0
@@ -867,10 +871,10 @@ def main():
     )
     V[:, 0] -= med_ankle * np.sign(V[:, 0]) * 7.0
     V[:, 2] -= med_ankle * smoothstep(0.0, -35.0, V[:, 2]) * 6.0
-    # 3c. Dorsal/lateral wrist radial expansion (completely buries Extensor_retinaculum & Antebrachial_fascia white patch!)
+    # 3c. Sleek tapered wrist wrap (eliminates wide cuffed wrist flare!)
     wrist_w = smoothstep(840.0, 872.0, y) * (1.0 - smoothstep(948.0, 995.0, y)) * smoothstep(200.0, 232.0, np.abs(V[:, 0]))
-    V[:, 2] -= wrist_w * smoothstep(25.0, -10.0, V[:, 2]) * 10.0
-    V[:, 0] += wrist_w * np.sign(V[:, 0]) * 9.0
+    V[:, 2] -= wrist_w * smoothstep(25.0, -10.0, V[:, 2]) * 5.5
+    V[:, 0] += wrist_w * np.sign(V[:, 0]) * 2.5
     # 3d. Gentle smooth perineum/groin clearance (anterior pubic +Z clears pudendal veins/arteries;
     #     posterior-cleft -Y strictly below z<54 clears genital branch of genitofemoral nerve without folding!)
     perin_w = smoothstep(735.0, 775.0, y) * (1.0 - smoothstep(865.0, 915.0, y)) * (np.abs(V[:, 0]) < 75.0) * smoothstep(-25.0, 35.0, V[:, 2])
@@ -919,6 +923,36 @@ def main():
     # Gentle cheek/jaw fullness matching Z-Anatomy mandible/maxilla (prevents sideburn slivers from below)
     jaw_wrap = smoothstep(1525.0, 1555.0, y) * (1.0 - smoothstep(1615.0, 1645.0, y))
     V[:, 0] *= (1.0 + 0.085 * jaw_wrap)
+    # Gentle cheek/jaw fullness matching Z-Anatomy mandible/maxilla (prevents sideburn slivers from below)
+    jaw_wrap = smoothstep(1525.0, 1555.0, y) * (1.0 - smoothstep(1615.0, 1645.0, y))
+    V[:, 0] *= (1.0 + 0.085 * jaw_wrap)
+
+    # --- Athletic Hourglass Female Fit Sculpting (WHR ~0.65, Hip/Shoulder ~0.88) ---
+    # 1. Cinched athletic waist (strictly outside internal oblique max|X|=131.2mm!)
+    waist_y = np.exp(-0.5 * ((y - 1082.0) / 56.0) ** 2) * smoothstep(975.0, 1020.0, y) * (1.0 - smoothstep(1135.0, 1185.0, y))
+    waist_x = smoothstep(72.0, 118.0, np.abs(V[:, 0])) * (1.0 - smoothstep(162.0, 178.0, np.abs(V[:, 0])))
+    V[:, 0] -= np.sign(V[:, 0]) * waist_y * waist_x * 11.0
+    # 2. Subtle flat toned anterior abdomen (stays >=126mm, outside Rectus_abdominis 122.1mm!)
+    tummy_y = smoothstep(940.0, 990.0, y) * (1.0 - smoothstep(1095.0, 1150.0, y))
+    tummy_x = np.exp(-0.5 * (V[:, 0] / 74.0) ** 2) * (np.abs(V[:, 0]) < 112.0)
+    tummy_z = smoothstep(65.0, 105.0, V[:, 2])
+    V[:, 2] -= tummy_y * tummy_x * tummy_z * 8.5
+    # 3. Smooth continuous athletic hip & upper-to-mid thigh curve (NO saddlebag step! WHR ~0.67)
+    hip_y = smoothstep(540.0, 740.0, y) * (1.0 - smoothstep(935.0, 1015.0, y)) * np.exp(-0.5 * ((y - 835.0) / 145.0) ** 2)
+    hip_x = smoothstep(108.0, 152.0, np.abs(V[:, 0])) * (1.0 - smoothstep(205.0, 224.0, np.abs(V[:, 0])))
+    V[:, 0] += np.sign(V[:, 0]) * hip_y * hip_x * 8.5
+    # Subtle posterior gluteal roundness
+    glute_y = smoothstep(815.0, 860.0, y) * (1.0 - smoothstep(915.0, 955.0, y))
+    glute_z = smoothstep(-85.0, -135.0, V[:, 2]) * (np.abs(V[:, 0]) < 165.0)
+    V[:, 2] -= glute_y * glute_z * 5.0
+    # 4. Sleek tapered outer knees, calves & ankles (preserves inner med_knee/med_ankle clearance!)
+    oknee_w = smoothstep(410.0, 445.0, y) * (1.0 - smoothstep(485.0, 520.0, y)) * smoothstep(98.0, 128.0, np.abs(V[:, 0]))
+    V[:, 0] -= np.sign(V[:, 0]) * oknee_w * 7.5
+    ocalf_w = smoothstep(215.0, 260.0, y) * (1.0 - smoothstep(335.0, 380.0, y)) * smoothstep(112.0, 138.0, np.abs(V[:, 0]))
+    V[:, 0] -= np.sign(V[:, 0]) * ocalf_w * 5.5
+    oank_w = smoothstep(90.0, 118.0, y) * (1.0 - smoothstep(155.0, 185.0, y)) * smoothstep(90.0, 110.0, np.abs(V[:, 0]))
+    V[:, 0] -= np.sign(V[:, 0]) * oank_w * 4.5
+
     # Place feet cleanly resting near Z-Anatomy floor (ref skin minY=20.1mm)
     body_v_set = sorted(set(v for f in body_faces for v in f))
     body_pts = V[body_v_set]
@@ -1100,7 +1134,7 @@ def main():
         iz_b = np.clip(np.rint((bs[:, 2] - lz0) / lstep).astype(np.int32), 0, lw - 1)
         np.maximum.at(env_x, (iy_b, iz_b), sgn * bs[:, 0] + 8.5)
         env_x = ndi.maximum_filter(env_x, size=3)
-        env_x = np.maximum(ndi.gaussian_filter(env_x, sigma=2.5), ndi.gaussian_filter(env_x, sigma=0.7))
+        env_x = np.maximum(ndi.gaussian_filter(env_x, sigma=3.6), ndi.gaussian_filter(env_x, sigma=0.8))
         sv_mask = (V_sub[:, 0] * sgn > 92.0) & (V_sub[:, 0] * sgn < 174.0) & (V_sub[:, 1] > 1192.0) & (V_sub[:, 1] < 1364.0) & (V_sub[:, 2] > 58.0) & (V_sub[:, 2] < 172.0)
         sv_idx = np.flatnonzero(sv_mask)
         if len(sv_idx):
@@ -1114,7 +1148,7 @@ def main():
             V_sub[sv_idx, 0] += sgn * lift_x
             print(f'  Fold-free lateral breast X (sgn={int(sgn):+d}): {(lift_x > 0.2).sum()} verts, max=+{lift_x.max():.2f} mm')
 
-    # Light Laplacian polish strictly on outer lateral breast rim for silky-smooth shading
+    # Silky Laplacian polish on outer lateral breast rim (5 passes) + safety re-clamp outside adipose!
     lat_rim = (
         (np.abs(V_sub[:, 0]) > 108.0)
         & (np.abs(V_sub[:, 0]) < 168.0)
@@ -1124,12 +1158,27 @@ def main():
         & (V_sub[:, 2] < 162.0)
     ).astype(np.float64)[:, None]
     V_lr = V_sub.copy()
-    for _ in range(2):
-        V_lr = 0.72 * V_lr + 0.28 * (A_norm @ V_lr)
+    for _ in range(5):
+        V_lr = 0.76 * V_lr + 0.24 * (A_norm @ V_lr)
     V_sub = V_sub * (1.0 - lat_rim) + V_lr * lat_rim
+    # Safety re-clamp outside lateral VH_F_Mammary_adipose_tissue (+4.5mm)
+    for sgn in (1.0, -1.0):
+        lat_ad = br_pts[(br_pts[:, 0] * sgn > 105.0) & (br_pts[:, 1] > 1200.0) & (br_pts[:, 1] < 1350.0) & (br_pts[:, 2] > 65.0)]
+        if len(lat_ad):
+            ly0, lz0, lstep = 1190.0, 56.0, 4.0
+            lh, lw = 45, 31
+            rc = np.zeros((lh, lw), dtype=np.float64)
+            iy_b = np.clip(np.rint((lat_ad[:, 1] - ly0) / lstep).astype(np.int32), 0, lh - 1)
+            iz_b = np.clip(np.rint((lat_ad[:, 2] - lz0) / lstep).astype(np.int32), 0, lw - 1)
+            np.maximum.at(rc, (iy_b, iz_b), sgn * lat_ad[:, 0] + 4.5)
+            rc = ndi.gaussian_filter(ndi.maximum_filter(rc, size=3), sigma=1.1)
+            sm = (V_sub[:, 0] * sgn > 102.0) & (V_sub[:, 0] * sgn < 170.0) & (V_sub[:, 1] > 1194.0) & (V_sub[:, 1] < 1360.0) & (V_sub[:, 2] > 62.0) & (V_sub[:, 2] < 166.0)
+            si = np.flatnonzero(sm)
+            if len(si):
+                tx_rc = ndi.map_coordinates(rc, [(V_sub[si, 1] - ly0) / lstep, (V_sub[si, 2] - lz0) / lstep], order=1, mode='nearest')
+                V_sub[si, 0] += sgn * np.maximum(0.0, tx_rc - sgn * V_sub[si, 0])
 
-    # Dedicated split palm/wrist vs slender-finger clearance pass
-    # (prevents inter-finger gap interference so fingertips stay sleek, graceful & un-knobby!)
+    # Dedicated split palm/wrist vs slender-finger clearance pass (sleek wrists + clean dorsal fingers!)
     hand_int = int_pts[(np.abs(int_pts[:, 0]) > 215.0) & (int_pts[:, 1] < 905.0)]
     hand_zone = (np.abs(V_sub[:, 0]) > 210.0) & (V_sub[:, 1] < 915.0)
     palm_zone = hand_zone & (V_sub[:, 1] >= 802.0)
@@ -1141,9 +1190,10 @@ def main():
         diff = hand_int - V_sub[j]
         signed = np.einsum('ij,ij->i', diff, N_sub[j])
         is_f = V_sub[j, 1] < 802.0
-        max_d = np.where(is_f, 8.5, 16.0)
-        max_s = np.where(is_f, 8.5, 18.0)
-        margin = np.where(is_f, 2.0, 2.6)
+        is_dorsal_f = is_f & (N_sub[j, 2] < -0.25)
+        max_d = np.where(is_f, 9.0, 16.0)
+        max_s = np.where(is_f, 9.0, 18.0)
+        margin = np.where(is_f, 2.0, 2.4)
         need = np.where((d < max_d) & (signed > -margin) & (signed < max_s), signed + margin, 0.0)
         hits = np.flatnonzero(need > 0.2)
         print(f'  Split hand/finger pass {hi}: {len(hits)} samples (finger={(is_f[hits]).sum()}), max={need.max() if len(hits) else 0.0:.2f} mm')
@@ -1154,9 +1204,10 @@ def main():
         f_hits = hits[is_f[hits]]
         p_hits = hits[~is_f[hits]]
         if len(p_hits):
-            np.maximum.at(push_p, j[p_hits], np.clip(need[p_hits], 0.0, 7.0))
+            np.maximum.at(push_p, j[p_hits], np.clip(need[p_hits], 0.0, 4.5))
         if len(f_hits):
-            np.maximum.at(push_f, j[f_hits], np.clip(need[f_hits], 0.0, 5.5))
+            f_cap = np.where(is_dorsal_f[f_hits], 6.8, 5.5)
+            np.maximum.at(push_f, j[f_hits], np.minimum(need[f_hits], f_cap))
         sp_p = push_p.copy()
         for _ in range(3):
             sp_p = np.maximum(push_p * 0.94, A_norm @ sp_p)
@@ -1169,8 +1220,60 @@ def main():
         for _ in range(2):
             sp_f = A_norm @ sp_f
         sp_f = np.maximum(push_f * 0.85, sp_f) * finger_zone
-        disp = np.clip(sp_p, 0.0, 7.0) + np.clip(sp_f, 0.0, 5.5)
+        f_lim = np.where(N_sub[:, 2] < -0.25, 6.8, 5.5)
+        disp = np.clip(sp_p, 0.0, 4.5) + np.minimum(np.maximum(sp_f, 0.0), f_lim)
         V_sub += N_sub * disp[:, None]
+
+    # --- High-Craft ZBrush-Grade Anatomical Surface Relief (on 52k-vert V_sub!) ---
+    xs, ys, zs = V_sub[:, 0], V_sub[:, 1], V_sub[:, 2]
+    ax = np.abs(xs)
+    ant_s = smoothstep(20.0, 55.0, zs)
+    relief_z = np.zeros(len(V_sub), dtype=np.float64)
+    # 1. Suprasternal notch hollow
+    relief_z -= 3.2 * np.exp(-0.5 * ((ax / 14.0) ** 2 + ((ys - 1432.0) / 10.0) ** 2)) * smoothstep(45.0, 68.0, zs)
+    # 2. Bilateral clavicle ridges + soft infraclavicular hollow
+    clav_y = 1426.0 + 0.16 * np.clip(ax - 20.0, 0.0, 130.0)
+    clav_band = smoothstep(16.0, 30.0, ax) * (1.0 - smoothstep(132.0, 152.0, ax)) * ant_s
+    relief_z += 2.2 * clav_band * np.exp(-0.5 * ((ys - clav_y) / 7.0) ** 2)
+    relief_z -= 1.8 * clav_band * np.exp(-0.5 * ((ys - (clav_y - 16.0)) / 9.0) ** 2)
+    # 3. Sternocleidomastoid V-lines
+    scm_x = 16.0 + 0.38 * np.clip(ys - 1435.0, 0.0, 95.0)
+    scm_band = smoothstep(1432.0, 1450.0, ys) * (1.0 - smoothstep(1512.0, 1532.0, ys)) * smoothstep(10.0, 35.0, zs)
+    relief_z += 1.4 * scm_band * np.exp(-0.5 * ((ax - scm_x) / 6.5) ** 2)
+    # 4. Crisp sternal cleavage valley
+    relief_z -= 3.5 * np.exp(-0.5 * (ax / 13.0) ** 2) * smoothstep(1198.0, 1228.0, ys) * (1.0 - smoothstep(1322.0, 1358.0, ys)) * smoothstep(95.0, 125.0, zs)
+    # 5. Semicircular inframammary crease tucked beneath each breast
+    imc_y = 1196.0 + 0.0042 * (ax - 78.0) ** 2
+    imc_band = smoothstep(22.0, 38.0, ax) * (1.0 - smoothstep(122.0, 140.0, ax)) * smoothstep(90.0, 118.0, zs)
+    relief_z -= 3.8 * imc_band * np.exp(-0.5 * ((ys - (imc_y - 11.0)) / 8.5) ** 2)
+    # 6. Athletic abdomen: linea alba + semilunar grooves + sculpted navel + iliac V-line
+    abs_f = smoothstep(95.0, 118.0, zs)
+    relief_z -= 2.6 * np.exp(-0.5 * (ax / 8.0) ** 2) * smoothstep(978.0, 1005.0, ys) * (1.0 - smoothstep(1158.0, 1188.0, ys)) * abs_f
+    relief_z -= 2.4 * np.exp(-0.5 * ((ax - 58.0) / 10.5) ** 2) * smoothstep(960.0, 995.0, ys) * (1.0 - smoothstep(1140.0, 1170.0, ys)) * abs_f
+    relief_z -= 4.0 * np.exp(-0.5 * ((ax / 8.0) ** 2 + ((ys - 971.4) / 8.0) ** 2)) * smoothstep(105.0, 120.0, zs)
+    # Iliac / inguinal V-line from ASIS (114, 948) -> pubic tubercle (26, 846)
+    v_t = np.clip((ys - 846.0) / (948.0 - 846.0), 0.0, 1.0)
+    v_x = 26.0 + v_t * (114.0 - 26.0)
+    v_band = smoothstep(840.0, 860.0, ys) * (1.0 - smoothstep(935.0, 958.0, ys)) * smoothstep(75.0, 102.0, zs)
+    relief_z -= 2.2 * v_band * np.exp(-0.5 * ((ax - v_x) / 8.5) ** 2)
+    # 7. Sculpted knees (patella dome + suprapatellar dimples)
+    knee_f = smoothstep(10.0, 26.0, zs)
+    relief_z += 2.2 * np.exp(-0.5 * (((ax - 84.0) / 16.0) ** 2 + ((ys - 469.0) / 16.0) ** 2)) * knee_f
+    relief_z -= 2.0 * (
+        np.exp(-0.5 * (((ax - 64.0) / 9.0) ** 2 + ((ys - 488.0) / 11.0) ** 2))
+        + np.exp(-0.5 * (((ax - 104.0) / 9.0) ** 2 + ((ys - 488.0) / 11.0) ** 2))
+    ) * knee_f
+    # 8. Posterior lumbar spinal furrow + Dimples of Venus
+    relief_z += 2.4 * np.exp(-0.5 * (ax / 10.0) ** 2) * smoothstep(995.0, 1040.0, ys) * (1.0 - smoothstep(1315.0, 1365.0, ys)) * smoothstep(-80.0, -115.0, zs)
+    relief_z += 2.0 * np.exp(-0.5 * (((ax - 36.0) / 9.0) ** 2 + ((ys - 972.0) / 9.0) ** 2)) * smoothstep(-110.0, -145.0, zs)
+    V_sub[:, 2] += relief_z
+    print(f'  Applied ZBrush-grade anatomical relief (min={relief_z.min():.2f}, max=+{relief_z.max():.2f} mm)')
+
+    # Print final sculpted hourglass ratios!
+    w_x = float(np.abs(V_sub[(V_sub[:,1]>=1055)&(V_sub[:,1]<=1115)&(np.abs(V_sub[:,0])<170), 0]).max())
+    h_x = float(np.abs(V_sub[(V_sub[:,1]>=815)&(V_sub[:,1]<=910)&(np.abs(V_sub[:,0])<225), 0]).max())
+    s_x = float(np.abs(V_sub[(V_sub[:,1]>=1345)&(V_sub[:,1]<=1410), 0]).max())
+    print(f'  FINAL FIT: Waist={w_x:.1f}mm, Hip={h_x:.1f}mm, Shoulder={s_x:.1f}mm | WHR={w_x/h_x:.3f}, Hip/Shoulder={h_x/s_x:.3f}')
 
     # Propagate exact conformance delta back to base-level body AND helper vertices
     # (high-poly.mhclo & elvs_50s_updo.mhclo reference helper-eye/helper-hair vertices!)
@@ -1256,12 +1359,12 @@ def main():
     assert (final_counts > 0).all(), f'Missing regions: {np.flatnonzero(final_counts == 0)}'
     print(f'  All {len(ref_names)} regions assigned (min={final_counts.min()}, max={final_counts.max()} tris)')
 
-    # Welded smooth normals & subtle crevice AO in COLOR_0 (range [0.86, 1.00])
+    # Welded smooth normals & crisp sculptural cavity AO in COLOR_0 (range [0.78, 1.00])
     N_sub = vertex_normals(V_sub, T_v)
     # Ambient occlusion proxy from local mean-curvature concavity
     N_blur = A_norm @ N_sub
     concavity = np.clip(-np.einsum('ij,ij->i', V_sub - (A_norm @ V_sub), N_sub), -0.5, 4.0)
-    ao = np.clip(1.0 - 0.042 * np.maximum(concavity, 0.0), 0.85, 1.0)
+    ao = np.clip(1.0 - 0.068 * np.maximum(concavity, 0.0), 0.78, 1.0)
     ao_rgb = np.uint8(np.rint(np.repeat(ao[:, None], 3, axis=1) * 255.0))
 
     # Write region-split skin binary for Node Draco packer
