@@ -19,6 +19,14 @@ Open the local address Vite prints in a WebGL 2 browser. The release downloads i
 3. Enable **Skeletal**. Compare the compact and spongy parts of the ilium, pubis and ischium. Inspect sections through the hip joints and the relationship of bladder, uterus and rectum. Compare the pelvic and thoracic landmarks to their parent surfaces.
 4. Switch to Male and back to Female. Check for stale parts, repeated organs, unexpected selections and clipping artifacts.
 
+## Female skin fit · 3 mm target
+
+The checked-in female skin uses a multiscale surface fit against the assembled anatomy. The fit starts from the refined Preview 6 skin regions and uses the shared scene scale. Smooth displacement fields, local clearance corrections and blended normals preserve the face, hands and hip contours. All 248 region names remain available for selection. The internal meshes are unchanged.
+
+Run `node scripts/testSurfaceFit.mjs` to sample the decoded GLB in millimetres. On this revision, the median unsigned distance to the nearest included body triangle was 3.14 mm, with 78.6% of 51,873 sampled triangle centres between 2 and 4 mm. This is a modelling target. Gaps vary, especially around the pelvis and face, and do not represent measured skin thickness. Closely apposed parts of the skin still have self-intersections, including around the armpits and thighs. The separate `node scripts/testSurface.mjs` check tests crossings with internal meshes only.
+
+This surface is a baked CC BY-SA 4.0 derivative. Running `npm run models:integrate` regenerates the earlier surface. Restore the fitted asset from this revision after rebuilding if you want to retain it.
+
 ## Preview 6 · Female surface and neurovascular anatomy
 
 راجع الوجه من الأمام والجانب مع عتامة الجلد 100%. جرّب البحث عن الشريان الفرجي الخارجي السطحي والأوردة الفرجية الخارجية والفرع التناسلي للعصب الفخذي التناسلي. مواضع تفرعاتها النهائية تقريبية.
