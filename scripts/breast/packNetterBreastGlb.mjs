@@ -50,15 +50,14 @@ function loadBreastGeometries(meta, buf) {
 }
 
 /**
- * Smoothly pulls the distal tip (last 18% along the tube from its proximal anchor)
- * of a vessel/nerve geometry in mm space so it cleanly embeds into targetGeom.
+ * Smoothly pulls the distal tip along the tube from its proximal anchor
+ * so a vessel/nerve cleanly embeds into targetGeom (or seats inside a thin areola cap).
  */
-function snapDistalEndpoint(geom, proxPt, targetGeom, targetPt) {
+function snapDistalEndpoint(geom, proxPt, targetGeom, targetPt, opts = {}) {
+  const { startT = 0.72, embedMm = 1.2, exactTargetPt = null } = opts;
   const posAttr = geom.attributes.position;
   const p = new Vector3();
   const prox = new Vector3(...proxPt);
-  const tgt = new Vector3(...targetPt);
-  // Find furthest vertex from proximal anchor -> treat as distal tip
   let maxD = 0;
   let tipIdx = 0;
   for (let i = 0; i < posAttr.count; i++) {
@@ -70,19 +69,25 @@ function snapDistalEndpoint(geom, proxPt, targetGeom, targetPt) {
     }
   }
   const tip = new Vector3().fromBufferAttribute(posAttr, tipIdx);
-  const surfPt = new Vector3(...nearest(targetGeom, tip.toArray()));
-  // Embed 1.2 mm past the surface along direction from tip -> surfPt so triangle intersection is rock-solid
-  const dir = surfPt.clone().sub(tip);
-  const gap = dir.length();
-  if (gap > 0.01) dir.divideScalar(gap);
-  const shift = surfPt.clone().sub(tip).addScaledVector(dir, 1.2);
+  let surfPt;
+  let shift;
+  if (exactTargetPt) {
+    surfPt = new Vector3(...exactTargetPt);
+    shift = surfPt.clone().sub(tip);
+  } else {
+    surfPt = new Vector3(...nearest(targetGeom, tip.toArray()));
+    const dir = surfPt.clone().sub(tip);
+    const gap = dir.length();
+    if (gap > 0.01) dir.divideScalar(gap);
+    shift = surfPt.clone().sub(tip).addScaledVector(dir, embedMm);
+  }
   const axis = tip.clone().sub(prox);
   const axisLen2 = Math.max(axis.lengthSq(), 1e-6);
 
   for (let i = 0; i < posAttr.count; i++) {
     p.fromBufferAttribute(posAttr, i);
     const t = Math.max(0, Math.min(1, p.clone().sub(prox).dot(axis) / axisLen2));
-    const w = Math.max(0, (t - 0.72) / 0.28);
+    const w = Math.max(0, (t - startT) / Math.max(1 - startT, 1e-6));
     const smooth = w * w * (3 - 2 * w);
     if (smooth > 0) {
       posAttr.setXYZ(i, p.x + shift.x * smooth, p.y + shift.y * smooth, p.z + shift.z * smooth);
@@ -225,20 +230,37 @@ async function main() {
       const tgt = all.get(dist.name);
       if (!tgt) continue;
 
-      if (!intersects(g, tgt)) {
-        const newDistPt = snapDistalEndpoint(g, prox.point, tgt, dist.point);
+      const isAreola = /areola/i.test(dist.name);
+      const needsSnap = !intersects(g, tgt) || (isAreola && g.boundingBox.max.z > tgt.boundingBox.max.z - 0.3);
+
+      if (needsSnap) {
+        let newDistPt;
+        if (isAreola) {
+          const arCenter = new Vector3();
+          tgt.boundingBox.getCenter(arCenter);
+          const arSurf = nearest(tgt, [arCenter.x, arCenter.y, tgt.boundingBox.max.z]);
+          snapDistalEndpoint(g, prox.point, tgt, dist.point, {
+            startT: 0.45,
+            embedMm: 0,
+            exactTargetPt: [arSurf[0], arSurf[1], arSurf[2] - 0.35],
+          });
+          newDistPt = arSurf;
+        } else {
+          newDistPt = snapDistalEndpoint(g, prox.point, tgt, dist.point);
+        }
+        const ok = intersects(g, tgt);
         dist.point = newDistPt;
         dist.localPoint = new Vector3(...nearest(g, newDistPt)).applyMatrix4(local).toArray();
-        // Also refresh proximal localPoint check
         prox.localPoint = new Vector3(...nearest(g, prox.point)).applyMatrix4(local).toArray();
         g.applyMatrix4(local);
         prim.getAttribute('POSITION').setArray(new Float32Array(g.attributes.position.array));
         prim.getAttribute('NORMAL').setArray(new Float32Array(g.attributes.normal.array));
         node.setExtras(extras);
         changed = true;
-        console.log(`  [ANCHOR-SNAP] ${sys}/${nName} -> ${dist.name}`);
+        console.log(
+          `  [ANCHOR-SNAP] ${sys}/${nName} -> ${dist.name} (intersects=${ok}, maxZ=${(g.boundingBox.max.z * 1000).toFixed(1)}mm)`
+        );
       } else {
-        // Still refresh localPoint against the exact geometry in case of rounding
         const lp = new Vector3(...nearest(g, dist.point)).applyMatrix4(local).toArray();
         dist.localPoint = lp;
         node.setExtras(extras);

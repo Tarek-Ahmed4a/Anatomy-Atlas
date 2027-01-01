@@ -517,10 +517,11 @@ def main():
         ('caucasian-female-young.target.gz', 1.00),
         ('universal-female-young-maxmuscle-minweight.target.gz', 0.42),
         ('female-young-maxmuscle-minweight-idealproportions.target.gz', 0.50),
-        ('female-young-maxmuscle-minweight-maxcup-maxfirmness.target.gz', 0.70),
+        ('female-young-maxmuscle-minweight-averagecup-maxfirmness.target.gz', 0.75),
+        ('buttocks-volume-decr.target.gz', 0.65),
         ('measure-waist-circ-decr.target.gz', 0.25),
-        ('measure-hips-circ-incr.target.gz', 0.48),
-        ('pelvis-tone-incr.target.gz', 0.40),
+        ('measure-hips-circ-incr.target.gz', 0.30),
+        ('pelvis-tone-incr.target.gz', 0.28),
         ('neck-double-decr.target.gz', 0.55),
     ]
     V_mh = raw_V.copy()
@@ -863,14 +864,16 @@ def main():
     )
     V[:, 2] += torso_z_shift
 
-    # Gentle C2 trunk/back envelope aligned to Z-Anatomy skeleton (NO lumbar_back shelf, NO c7_tuck step!)
+    # Gentle C2 trunk/back envelope aligned to Z-Anatomy skeleton (avoid artificial gluteal Z-bloat!)
     torso_mask = head_fade * smoothstep(90.0, 260.0, y)
     limb_mask = (np.abs(V[:, 0]) > 170.0) & (y < 1420.0)
     trunk_w = torso_mask * (~limb_mask)
     back_fade = 1.0 - smoothstep(1270.0, 1400.0, y)
-    back_trunk = trunk_w * smoothstep(10.0, -50.0, V[:, 2]) * back_fade
+    glute_band = smoothstep(700.0, 770.0, y) * (1.0 - smoothstep(930.0, 1020.0, y))
+    glute_keep = 1.0 - 0.85 * glute_band
+    back_trunk = trunk_w * smoothstep(10.0, -50.0, V[:, 2]) * back_fade * glute_keep
     V[:, 2] -= back_trunk * 9.0
-    V[:, 2] += trunk_w * np.where(V[:, 2] < 0.0, back_fade, 1.0) * (0.12 * V[:, 2])
+    V[:, 2] += trunk_w * np.where(V[:, 2] < 0.0, back_fade * glute_keep, 1.0) * (0.12 * V[:, 2])
 
     # Smooth posterior nape clearance (untouched anterior neck & jawline -> ZERO throat goiter!)
     nape_w = (
@@ -1168,7 +1171,7 @@ def main():
         * (1.0 - smoothstep(1365.0, 1410.0, V_sub[:, 1]))
         * (1.0 - smoothstep(168.0, 192.0, np.abs(V_sub[:, 0])))
     )
-    def run_breast_pass(label):
+    def run_breast_pass(label, soft_final=False):
         N_sub = vertex_normals(V_sub, T_v)
         tree_s = cKDTree(V_sub)
         d, j = tree_s.query(br_pts, k=1, workers=-1)
@@ -1184,9 +1187,13 @@ def main():
         sp_b = push_b.copy()
         for _ in range(3):
             sp_b = np.maximum(push_b * 0.94, A_norm @ sp_b)
-        for _ in range(18):
+        for _ in range(22):
             sp_b = A_norm @ sp_b
-        sp_b = np.maximum(push_b * 0.96, sp_b) * br_allow_w
+        sp_b = np.maximum(push_b * (0.96 if soft_final else 0.85), sp_b)
+        if soft_final:
+            for _ in range(3):
+                sp_b = np.maximum(push_b * 0.98, 0.65 * sp_b + 0.35 * (A_norm @ sp_b))
+        sp_b *= br_allow_w
         # Pure +Z lift + gentle outward lateral wrap (NO inward X pinch -> ZERO vertices cross X=0!)
         V_sub[:, 2] += sp_b
         V_sub[:, 0] += np.sign(V_sub[:, 0]) * np.minimum(0.30 * sp_b, 5.5) * smoothstep(88.0, 122.0, np.abs(V_sub[:, 0]))
@@ -1196,11 +1203,11 @@ def main():
         if not run_breast_pass(f'Smooth breast pass {bi}'):
             break
 
-    # Gentle 4-pass tangential polish on upper chest/breast dome & anterior neck base
+    # Silky tangential polish covering FULL breast dome + inframammary fold (Y=1160..1435) & neck base
     chest_pol = (
-        smoothstep(1220.0, 1255.0, V_sub[:, 1])
+        smoothstep(1160.0, 1190.0, V_sub[:, 1])
         * (1.0 - smoothstep(1400.0, 1435.0, V_sub[:, 1]))
-        * smoothstep(72.0, 96.0, V_sub[:, 2])
+        * smoothstep(66.0, 92.0, V_sub[:, 2])
         * (1.0 - smoothstep(155.0, 178.0, np.abs(V_sub[:, 0])))
     )[:, None]
     neck_pol = (
@@ -1211,11 +1218,11 @@ def main():
     )[:, None]
     pol_w = np.clip(chest_pol + neck_pol, 0.0, 1.0)
     V_p = V_sub.copy()
-    for _ in range(4):
-        V_p = 0.82 * V_p + 0.18 * (A_norm @ V_p)
+    for _ in range(10):
+        V_p = 0.78 * V_p + 0.22 * (A_norm @ V_p)
     V_sub = V_sub * (1.0 - pol_w) + V_p * pol_w
-    # Final safety breast pass so minimum skin margin stays strictly >= 5.0 mm after polish
-    run_breast_pass('Smooth breast safety pass')
+    # Final safety breast pass so minimum skin margin stays strictly >= 5.0 mm without spiky bumps
+    run_breast_pass('Smooth breast safety pass', soft_final=True)
 
     # Seamless C2 axial +/-Z dorsal & palmar hand/wrist clearance + smooth radial wrist/palm/thumb wrap
     finger_int = int_pts[is_finger_pt]

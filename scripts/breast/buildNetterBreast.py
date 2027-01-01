@@ -443,24 +443,24 @@ APEX_Y = 1264.0
 
 
 def breast_dome_field(x_abs, y, z):
-    """Positive INSIDE breast volume (mm). Broad lower pole, gentle upper slope + Tail of Spence."""
+    """Positive INSIDE breast volume (mm). Broad lower pole, sleek athletic projection + Tail of Spence."""
     yy = y - 1269.0
     xc = 80.0 + 13.0 * smoothstep(5.0, 115.0, yy)
-    w = 66.0 - 8.0 * smoothstep(32.0, 118.0, yy)
+    w = 63.0 - 7.5 * smoothstep(32.0, 118.0, yy)
     u = (x_abs - xc) / w
-    v = yy / (68.0 + 32.0 * smoothstep(-18.0, 79.0, yy))
-    level = 117.0 - 0.29 * (x_abs - 80.0) - 0.21 * yy - 14.0 * smoothstep(5.0, 85.0, yy)
-    t = (z - level) / 68.0
-    main = (1.0 - np.sqrt(np.maximum(u * u + v * v + t * t, 1e-8))) * 67.0
+    v = yy / (64.0 + 30.0 * smoothstep(-18.0, 79.0, yy))
+    level = 115.0 - 0.29 * (x_abs - 80.0) - 0.21 * yy - 14.0 * smoothstep(5.0, 85.0, yy)
+    t = (z - level) / 52.0
+    main = (1.0 - np.sqrt(np.maximum(u * u + v * v + t * t, 1e-8))) * 56.0
     tail = (1.0 - np.sqrt(
         np.maximum(
-            ((x_abs - 108.0) / 36.0) ** 2
-            + ((y - 1328.0) / 46.0) ** 2
-            + ((z - 84.0 + 0.32 * (y - 1332.0) + 0.45 * (x_abs - 108.0)) / 30.0) ** 2,
+            ((x_abs - 108.0) / 34.0) ** 2
+            + ((y - 1326.0) / 44.0) ** 2
+            + ((z - 84.0 + 0.32 * (y - 1330.0) + 0.45 * (x_abs - 108.0)) / 27.0) ** 2,
             1e-8,
         )
-    )) * 33.0
-    return smax(main, tail, 26.0)
+    )) * 29.0
+    return smax(main, tail, 24.0)
 
 
 def eval_dome_surface_z(wall, side, x_abs, y):
@@ -753,9 +753,9 @@ def build_side(side, wall, ax_node_center):
     for k in range(N_LOBES):
         ang = float(lobe_angles[k])
         ca, sa = math.cos(ang), math.sin(ang)
-        tail_boost = 11.0 * math.exp(-0.5 * ((ang - 0.85) / 0.50) ** 2)
-        lat_boost = 5.5 * max(0.0, ca)
-        lobe_len = float(37.0 + lat_boost + tail_boost + rng.uniform(-2.5, 2.5))
+        tail_boost = 10.0 * math.exp(-0.5 * ((ang - 0.85) / 0.50) ** 2)
+        lat_boost = 5.0 * max(0.0, ca)
+        lobe_len = float(34.0 + lat_boost + tail_boost + rng.uniform(-2.2, 2.2))
         max_x_len = (APEX_X - 40.0) / max(-ca, 1e-3) if ca < -0.15 else 999.0
         lobe_len = min(lobe_len, max_x_len)
 
@@ -800,11 +800,11 @@ def build_side(side, wall, ax_node_center):
                 lobe_centers.append(np.array([ax, ay, az]))
         lobe_specs.append((ang, lobe_len, s_pts, lobe_centers))
 
-    # Anchor pads cleanly inside dome - 4.5 mm for cardiovascular & lymphatic attachment
+    # Anchor pads cleanly inside slimmer dome for cardiovascular & lymphatic attachment
     anchor_pads = [
-        (73.0, 1284.0, 146.0, 8.5),
-        (108.0, 1290.0, 134.0, 8.5),
-        (124.0, 1290.0, 112.0, 8.5),
+        (73.0, 1284.0, 139.0, 8.5),
+        (108.0, 1290.0, 129.0, 8.5),
+        (124.0, 1290.0, 110.0, 8.5),
     ]
     for (ax, ay, az, ar) in anchor_pads:
         lobe_spheres.append((ax, ay, az, ar, -1))
@@ -1007,7 +1007,7 @@ def build_side(side, wall, ax_node_center):
     print(f'  Lactiferous sinuses: {len(Vs)} verts, {len(Fs)} tris')
 
     # 7. Areola (conformal feathered cutaneous dome hugging exact final adipose surface!)
-    R_AR = 17.8
+    R_AR = 15.8
     n_rad_ar, n_ang_ar = 12, 48
     rs_ar = np.linspace(R_AR / n_rad_ar, R_AR, n_rad_ar)
     angs_ar = np.linspace(0.0, 2.0 * math.pi, n_ang_ar, endpoint=False)
@@ -1051,7 +1051,7 @@ def build_side(side, wall, ax_node_center):
     # 8. Sculpted Solid Nipple (closed rounded hemispherical dome-topped papilla — NO volcano hole!)
     n_slices_n = 24
     n_rings_n = 18
-    nip_h = 5.6
+    nip_h = 4.6
     # Axis frame orthogonal to nipple_n
     ref_n = np.array([0.0, 1.0, 0.0]) if abs(nipple_n[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
     u_ax = np.cross(ref_n, nipple_n)
@@ -1072,16 +1072,16 @@ def build_side(side, wall, ax_node_center):
     for ri in range(n_rings_n):
         t = ri / (n_rings_n - 1)  # 0 at base -> ~0.96 near tip
         if t < 0.68:
-            # Flare smoothly at base (5.6 mm) into gently tapered organic papilla cylinder (4.4 mm)
+            # Flare smoothly at base (4.8 mm) into gently tapered organic papilla cylinder (3.7 mm)
             u_b = t / 0.68
             z_h = u_b * (nip_h * 0.68)
-            rad = 5.6 * (1.0 - smoothstep(0.0, 0.35, u_b)) + 4.4 * smoothstep(0.0, 0.35, u_b)
-            rad += 0.25 * math.sin(u_b * math.pi)
+            rad = 4.8 * (1.0 - smoothstep(0.0, 0.35, u_b)) + 3.7 * smoothstep(0.0, 0.35, u_b)
+            rad += 0.22 * math.sin(u_b * math.pi)
         else:
             # Smooth rounded hemispherical dome tip closing gracefully to apex pole!
             phi = ((t - 0.68) / 0.32) * (math.pi * 0.46)
             z_h = nip_h * 0.68 + (nip_h * 0.32) * math.sin(phi)
-            rad = 4.4 * math.cos(phi)
+            rad = 3.7 * math.cos(phi)
         col_n = c_nip_base * (1.0 - t * 0.85) + c_nip_tip * (t * 0.85)
         for ai, a in enumerate(nip_angs):
             # Subtle 0.15 mm organic papillary micro-texture
@@ -1126,7 +1126,7 @@ def build_side(side, wall, ax_node_center):
     c_tub = hex_to_rgb('#cf9286')
     for ti in range(14):
         ta = (2.0 * math.pi * ti / 14.0) + rng.uniform(-0.18, 0.18)
-        tr = rng.uniform(8.8, 14.8)
+        tr = rng.uniform(7.8, 13.2)
         tx = APEX_X + tr * math.cos(ta)
         ty = APEX_Y + tr * math.sin(ta)
         pz_t, n_t = sample_fat_front(sgn * tx, ty, sigma=3.0, k=12)
@@ -1152,7 +1152,7 @@ def build_side(side, wall, ax_node_center):
     ring_angs = np.linspace(0.0, 2.0 * math.pi, 64, endpoint=False)
     ring_pts = []
     for a in ring_angs:
-        rr = 20.0 + 1.4 * math.sin(a * 5.0 + 0.4)
+        rr = 18.0 + 1.2 * math.sin(a * 5.0 + 0.4)
         px = APEX_X + rr * math.cos(a)
         py = APEX_Y + rr * math.sin(a)
         pz, n_loc = sample_fat_front(sgn * px, py, sigma=2.2, k=8)
@@ -1163,7 +1163,7 @@ def build_side(side, wall, ax_node_center):
 
     ring2_pts = []
     for a in np.linspace(0.0, 2.0 * math.pi, 56, endpoint=False):
-        rr = 23.2 + 1.8 * math.cos(a * 4.0 - 0.6)
+        rr = 21.0 + 1.5 * math.cos(a * 4.0 - 0.6)
         px = APEX_X + rr * math.cos(a)
         py = APEX_Y + rr * math.sin(a)
         pz, _ = sample_fat_front(sgn * px, py, sigma=2.2, k=8)
@@ -1175,8 +1175,8 @@ def build_side(side, wall, ax_node_center):
     # b) 10 delicate continuous branching superficial collectors strictly inside adipose boundary (R_base - 9.0 mm)!
     for ri in range(10):
         ang = ri * (2.0 * math.pi / 10.0) + 0.16 * math.sin(ri * 2.3)
-        r_safe = 20.0
-        for r_try in np.linspace(22.0, 62.0, 41):
+        r_safe = 18.0
+        for r_try in np.linspace(20.0, 62.0, 43):
             tx = APEX_X + r_try * math.cos(ang)
             ty = APEX_Y + r_try * math.sin(ang)
             ang_from_c = math.atan2(ty - cy_r, tx - cx_r)
@@ -1185,11 +1185,11 @@ def build_side(side, wall, ax_node_center):
                 r_safe = r_try
             else:
                 break
-        if r_safe < 25.0:
+        if r_safe < 23.0:
             continue
 
         pts_rc = []
-        r_vals = np.linspace(19.5, r_safe, 32)
+        r_vals = np.linspace(17.5, r_safe, 32)
         for rv in r_vals:
             u_r = (rv - 19.5) / max(r_safe - 19.5, 1.0)
             sweep = 0.28 * u_r * math.sin(ang - 0.85) * (-1.0)
