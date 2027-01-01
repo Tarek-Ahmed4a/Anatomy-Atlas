@@ -1389,8 +1389,8 @@ const SketchfabSystemGlbContent: React.FC<{
     ['skeletal', 'visceral', 'cardiovascular', 'integumentary', 'nervous', 'muscular'].includes(entry.system);
   const usePortraitDetails = usePreview && entry.system === 'integumentary';
   // Female skin is a complete surface, not a second shell on top of the original.
-  const previewUrl = resolveAssetUrl('/models/female-integrated/' + entry.system + '.glb?v=15');
-  const portraitDetailsUrl = resolveAssetUrl('/models/female-integrated/portrait_details.glb?v=15');
+  const previewUrl = resolveAssetUrl('/models/female-integrated/' + entry.system + '.glb?v=22');
+  const portraitDetailsUrl = resolveAssetUrl('/models/female-integrated/portrait_details.glb?v=22');
   const urls = [
     resolveAssetUrl(entry.localPath),
     ...(usePreview ? [previewUrl] : []),

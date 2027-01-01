@@ -40,10 +40,10 @@ async function main() {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const z = pos.getZ(i);
-      const ty = MathUtils.smoothstep(y, 1466, 1492) * (1 - MathUtils.smoothstep(y, 1522, 1546));
-      const tx = 1 - MathUtils.smoothstep(Math.abs(x), 45, 72);
-      const tz = MathUtils.smoothstep(z, 18, 36);
-      const tuck = 10.5 * ty * tx * tz;
+      const ty = MathUtils.smoothstep(y, 1442, 1468) * (1 - MathUtils.smoothstep(y, 1528, 1554));
+      const tx = 1 - MathUtils.smoothstep(Math.abs(x), 48, 76);
+      const tz = MathUtils.smoothstep(z, 16, 34);
+      const tuck = 12.5 * ty * tx * tz;
       if (tuck > maxTuck) maxTuck = tuck;
       pos.setXYZ(i, x, y, z - tuck);
     }
