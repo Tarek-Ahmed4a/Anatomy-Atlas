@@ -554,24 +554,22 @@ APEX_Y = 1256.0
 
 
 def breast_dome_field(x_abs, y, z):
-    """Broad natural breast + Tail of Spence envelope (intersected with exact 3D skin depth - 5.4 mm)."""
-    yy = y - 1272.0
-    xc = 80.0 + 14.0 * smoothstep(10.0, 95.0, yy)
-    w = 64.0 - 6.0 * smoothstep(30.0, 105.0, yy)
-    u = (x_abs - xc) / w
-    v_scale = np.where(yy < 0.0, 66.0, 82.0)
-    v = yy / v_scale
-    t = (z - 115.0) / 86.0
-    main = (1.0 - np.sqrt(np.maximum(u * u + v * v + t * t, 1e-8))) * 64.0
+    """True plump rounded spherical/hemispherical Netter Plate 1 breast cushion + soft Tail of Spence."""
+    dx = (x_abs - 86.0) / 60.0
+    dy = (y - 1270.0) / 60.0
+    z_base = 114.0 - 0.28 * (x_abs - 86.0) - 0.14 * (y - 1270.0)
+    dz = (z - z_base) / 53.0
+    main = (1.0 - np.sqrt(np.maximum(dx * dx + dy * dy + dz * dz, 1e-8))) * 56.0
+    # Soft rounded lateral Axillary Tail of Spence where skin-to-wall has 14..31 mm room (x~118..142, y~1318..1346)
     tail = (1.0 - np.sqrt(
         np.maximum(
-            ((x_abs - 110.0) / 36.0) ** 2
-            + ((y - 1326.0) / 44.0) ** 2
-            + ((z - 84.0 + 0.30 * (y - 1328.0) + 0.42 * (x_abs - 110.0)) / 30.0) ** 2,
+            ((x_abs - 118.0) / 28.0) ** 2
+            + ((y - 1324.0) / 30.0) ** 2
+            + ((z - 88.0 + 0.28 * (y - 1324.0) + 0.40 * (x_abs - 118.0)) / 24.0) ** 2,
             1e-8,
         )
-    )) * 32.0
-    return smax(main, tail, 28.0)
+    )) * 26.0
+    return smax(main, tail, 24.0)
 
 
 def eval_dome_surface_z(wall, side, x_abs, y):
@@ -676,7 +674,7 @@ def build_side(side, wall, ax_node_center):
     parts = {}
 
     # Compute exact organic teardrop base footprint
-    cx_r, cy_r = 82.0, 1282.0
+    cx_r, cy_r = 86.0, 1274.0
     base_thetas, r_base_raw = compute_base_polar_contour(wall, sgn, cx=cx_r, cy=cy_r, n_theta=64)
     r_base_smooth = ndi.gaussian_filter1d(r_base_raw, sigma=2.0, mode='wrap')
 
@@ -726,38 +724,38 @@ def build_side(side, wall, ax_node_center):
     Xa, Ya, Za = np.meshgrid(xs_a, ys_a, zs_a, indexing='ij')
     Wa = sample_wall(wall, sgn * Xa, Ya)
     dome_a = breast_dome_field(Xa, Ya, Za)
-    field_a = smin(dome_a, Za - (Wa + 2.2), 3.0)
+    field_a = smin(dome_a, Za - (Wa + 2.2), 4.5)
 
-    # Exact monotone anterior skin-Z ceiling (>= 5.4 mm inside sculpted skin, back face untouched at Wa + 2.2!)
+    # Generous soft bevel against sculpted skin ceiling (>= 5.4 mm inside; ZERO saw-tooth cliff!)
     if SKIN_CTX is not None:
         Sz_a = SKIN_CTX['sample_skin_z'](sgn * Xa, Ya)
-        field_a = smin(field_a, (Sz_a - 5.4) - Za, 2.8)
+        field_a = smin(field_a, (Sz_a - 5.4) - Za, 6.5)
 
     # Very gentle conformal subareolar seating cushion (0.8 mm max — NO hollow scoop!)
     r_ar = np.sqrt((Xa - APEX_X) ** 2 + (Ya - APEX_Y) ** 2)
     cushion = (1.0 - smoothstep(10.0, 17.5, r_ar)) * smoothstep(145.0, 168.0, Za)
     field_a -= cushion * 0.8
 
-    # Poisson-like placement of ~340 organic 3D fat lobules concentrated in the superficial shell
+    # Poisson-like placement of ~340 uniform plump fat lobules across the rounded hemisphere
     seeds = []
     attempts = 0
-    while len(seeds) < 340 and attempts < 22000:
+    while len(seeds) < 340 and attempts < 35000:
         attempts += 1
         sx = rng.uniform(24.0, 148.0)
-        sy = rng.uniform(1204.0, 1372.0)
-        sz = rng.uniform(54.0, 182.0)
+        sy = rng.uniform(1204.0, 1362.0)
+        sz = rng.uniform(54.0, 178.0)
         f_s = float(breast_dome_field(sx, sy, sz))
-        if f_s < -1.0:
+        if not (-2.0 < f_s < 16.0):
             continue
         if SKIN_CTX is not None:
             sz_lim = float(SKIN_CTX['sample_skin_z'](sgn * sx, sy))
-            if not (sz_lim - 22.0 < sz < sz_lim - 5.0):
+            if sz >= sz_lim - 4.5:
                 continue
         w_s = float(sample_wall(wall, sgn * sx, sy))
-        if sz < w_s + 5.2:
+        if sz <= w_s + 4.0:
             continue
         d_ar = math.hypot(sx - APEX_X, sy - APEX_Y)
-        min_sep = 7.0 + 3.5 * float(smoothstep(18.0, 62.0, d_ar))
+        min_sep = 6.4 + 2.6 * float(smoothstep(16.0, 58.0, d_ar))
         if seeds:
             cand = np.array([sx, sy, sz])
             if len(seeds) < 40:
@@ -778,10 +776,9 @@ def build_side(side, wall, ax_node_center):
         ratio = np.clip(dd[:, 0] / np.maximum(dd[:, 1], 1e-4), 0.0, 1.0)
         depth_fade = smoothstep(3.5, 11.5, Za[near_shell] - Wa[near_shell])
         ar_fade = smoothstep(12.5, 20.5, r_ar[near_shell])
-        upper_fade = 1.0 - 0.45 * smoothstep(1315.0, 1365.0, Ya[near_shell])
         pillow = np.clip(1.0 - (ratio ** 2.4), 0.0, 1.0)
-        # Carve creases inward cleanly so cushion peaks stay strictly inside skin - 5.4 mm!
-        field_a[near_shell] += (1.2 * pillow - 1.5 * smoothstep(0.78, 0.99, ratio)) * depth_fade * ar_fade * upper_fade
+        # Uniform plump pillowing across the spherical dome (no harsh upper flattening!)
+        field_a[near_shell] += (1.8 * pillow - 1.1 * smoothstep(0.80, 0.99, ratio)) * depth_fade * ar_fade
 
     # Force all 6 outer box faces negative so marching_cubes is 100% watertight (ZERO open medial hole!)
     field_a[0, :, :] = field_a[-1, :, :] = -5.0
@@ -789,7 +786,7 @@ def build_side(side, wall, ax_node_center):
     field_a[:, :, 0] = field_a[:, :, -1] = -5.0
 
     Va, Fa = mc_iso(field_a, [xs_a[0], ys_a[0], zs_a[0]], step_a, flip_side=(sgn < 0))
-    Va = taubin_smooth(Va, Fa, iters=2, lam=0.34, mu=-0.36)
+    Va = taubin_smooth(Va, Fa, iters=3, lam=0.35, mu=-0.36)
     wa_v = sample_wall(wall, Va[:, 0], Va[:, 1])
     Va[:, 2] = np.maximum(Va[:, 2], wa_v + 1.2)
     # Mathematically guarantee min skin margin >= 5.2 mm everywhere in 3D (including concave sulcus!)
@@ -1432,9 +1429,9 @@ def main():
     wall = build_wall_map(internal)
     V_skin, F_skin = load_skin()
     SKIN_CTX = build_skin_context(V_skin, F_skin)
-    # Keep internal breast apex anatomically centered behind MakeHuman's sculpted mound (matches nerves/vessels!)
-    APEX_X = 96.0
-    APEX_Y = 1256.0
+    # Centered right on the spherical crown (matches nerves/vessels & avoids conical squash!)
+    APEX_X = 93.0
+    APEX_Y = 1262.0
     print(f'  Aligned Netter breast apex -> APEX_X={APEX_X:.1f}, APEX_Y={APEX_Y:.1f}')
 
     all_parts = {}
